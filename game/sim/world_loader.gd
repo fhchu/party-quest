@@ -89,6 +89,8 @@ static var result_ticks := GameTime.ticks(BALANCE.result_sec)
 ## How far a swing pushes what it hits, in px, and over how many ticks.
 static var knockback_px := Push.px(Push.DEFAULT_SPEED, Push.DEFAULT_SEC)
 static var knockback_ticks := GameTime.ticks(Push.DEFAULT_SEC)
+## How long a slain unit fades out visually.
+static var slain_fade_ticks := GameTime.ticks(BALANCE.slain_fade_sec)
 
 
 ## Town: walking through its door wins it, which the lobby treats as

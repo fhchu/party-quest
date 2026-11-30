@@ -93,6 +93,9 @@ class Unit:
 	## While its aim is locked for a charge, the ticks until it charges;
 	## else 0. Fractional in a blended view.
 	var charge_windup_ticks_left := 0.0
+	## While slain and fading out, the ticks left until it disappears; else 0.
+	## Fractional in a blended view.
+	var fade_ticks_left := 0.0
 
 	func copy() -> Unit:
 		var d := Unit.new()
@@ -101,6 +104,7 @@ class Unit:
 		d.facing = facing
 		d.ticks_since_struck = ticks_since_struck
 		d.charge_windup_ticks_left = charge_windup_ticks_left
+		d.fade_ticks_left = fade_ticks_left
 		d.unit_type = unit_type
 		return d
 

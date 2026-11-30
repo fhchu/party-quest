@@ -45,6 +45,7 @@ func _full_snapshot() -> Snapshot:
 	WorldSimulator.set_connected(w, 2, false)
 	var snap := WorldSnapshot.of(w)
 	snap.units[0].charge_windup_ticks_left = 1
+	snap.units[0].fade_ticks_left = 7
 	# Town's units are all the first unit type; the last one's number isn't 0.
 	snap.units[0].unit_type = Units.UNITS.types.size() - 1
 	snap.run_ticks_left = RUN_TICKS_LEFT
@@ -96,6 +97,7 @@ func _assert_unit_kept(b: Snapshot.Unit, a: Snapshot.Unit) -> void:
 	assert_float(absf(b.facing.angle_to(a.facing))).is_less_equal(SnapshotCodec.FACING_STEP / 2)
 	assert_int(b.ticks_since_struck).is_equal(a.ticks_since_struck)
 	assert_float(b.charge_windup_ticks_left).is_equal(a.charge_windup_ticks_left)
+	assert_float(b.fade_ticks_left).is_equal(a.fade_ticks_left)
 	assert_int(b.unit_type).is_equal(a.unit_type)
 
 
@@ -129,6 +131,7 @@ func test_every_value_the_game_makes_fits_its_field() -> void:
 			.is_less_equal(BYTE_MAX)
 	assert_int(Units.UNITS.types.size() - 1).is_less_equal(BYTE_MAX)
 	assert_int(Snapshot.STRUCK_LONG_AGO).is_less_equal(BYTE_MAX)
+	assert_int(WorldState.data.slain_fade_ticks).is_less_equal(BYTE_MAX)
 	for charge in _charges():
 		assert_int(GameTime.ticks(charge.aim_lock_sec)) \
 				.override_failure_message("%s aims too long" % charge.resource_path) \

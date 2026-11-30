@@ -12,6 +12,7 @@ const Player := preload("res://sim/player.gd")
 const Action := preload("res://sim/action.gd")
 const HitArea := preload("res://sim/hit_area.gd")
 const Unit := preload("res://sim/unit.gd")
+const SlainUnit := preload("res://sim/slain_unit.gd")
 const Charge := preload("res://sim/charge.gd")
 const Projectile := preload("res://sim/projectile.gd")
 const PartySquare := preload("res://sim/party_square.gd")
@@ -110,6 +111,7 @@ static func enter_room(world: WorldState, next: RoomPlan) -> void:
 	else:
 		_build_room(world, next)
 	world.projectiles.clear()
+	world.slain.clear()
 	world.hit_areas.clear()
 	for p: Player in world.players.values():
 		p.reset_stance()
@@ -172,6 +174,7 @@ static func _add_unit(world: WorldState, unit_type: int, offset: Vector2, on_hit
 static func step(world: WorldState) -> void:
 	world.tick += 1
 	world.swing_contacts.clear()
+	_step_slain(world)
 	if world.frozen:
 		return
 	# Each offset is read before the step counts its push down, and applied
@@ -201,11 +204,33 @@ static func step(world: WorldState) -> void:
 			world.hit_areas.append(started)
 	_resolve_hit_areas(world)
 	_step_projectiles(world)
-	world.units = world.units.filter(func(d: Unit) -> bool: return not d.is_destroyed())
+	var surviving: Array[Unit] = []
+	for d in world.units:
+		if d.is_destroyed():
+			if WorldState.data.slain_fade_ticks > 0:
+				world.slain.append(SlainUnit.from_unit(d, WorldState.data.slain_fade_ticks))
+		else:
+			surviving.append(d)
+	world.units = surviving
 	_contact_damage(world)
 	_check_cleared(world)
 	_check_doorways(world)
 	_check_outcome(world)
+
+
+## Advances fading slain units: applies any remaining knockback against the
+## walls and drops each once its fade ends.
+static func _step_slain(world: WorldState) -> void:
+	var fading: Array[SlainUnit] = []
+	for s in world.slain:
+		var offset := s.offset_this_tick()
+		var pushed := s.is_pushed()
+		var ended := s.step()
+		if pushed:
+			world.walls.move(s, offset, true)
+		if not ended:
+			fading.append(s)
+	world.slain = fading
 
 
 ## Drops every hit area its action has ended, or whose action or holder is
@@ -219,7 +244,7 @@ static func _resolve_hit_areas(world: WorldState) -> void:
 		var facing := Direction.to_vector(p.facing)
 		var at := Transform2D(facing.angle(), p.pos) * area.local
 		for d in world.units:
-			if d.id in area.struck_ids:
+			if d.is_destroyed() or d.id in area.struck_ids:
 				continue
 			var touched := func(piece: ConvexPolygonShape2D) -> bool: return d.touches(piece, at)
 			if not area.pieces.any(touched):
@@ -230,6 +255,8 @@ static func _resolve_hit_areas(world: WorldState) -> void:
 			contact.on_hit = d.on_hit
 			world.swing_contacts.append(contact)
 			d.receive_hit(WorldState.data.swing_damage, world.tick)
+			if d.is_destroyed() and d.state == Unit.State.CHARGING:
+				d.end_charge()
 			if d.pushed_by_swings:
 				var away := Body.direction_away(d.pos, p.pos, facing) * WorldState.data.knockback_px
 				_push(world, d, away, WorldState.data.knockback_ticks)

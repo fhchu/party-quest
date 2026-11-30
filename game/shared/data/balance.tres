@@ -13,3 +13,4 @@ wall_thickness = 32.0
 player_hurtbox = SubResource("CircleShape2D_player")
 player_max_health = 12
 result_sec = 3.0
+slain_fade_sec = 0.5

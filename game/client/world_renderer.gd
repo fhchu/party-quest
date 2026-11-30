@@ -166,6 +166,44 @@ static func _to_edge(shape: Shape2D, dir: Vector2) -> float:
 	return minf(x, y)
 
 
+## Opacity of [param u]: 1 while alive, fading linearly to 0 over
+## [member ClientLoader.slain_fade_ticks] once slain.
+static func unit_alpha(u: WorldView.Unit) -> float:
+	if u.fade_ticks_left <= 0:
+		return 1.0
+	return clampf(u.fade_ticks_left / ClientLoader.slain_fade_ticks, 0.0, 1.0)
+
+
+## Fading units first, then live units, so fading remains stay under live
+## units.
+static func ordered_units(units: Array[WorldView.Unit]) -> Array[WorldView.Unit]:
+	var fading: Array[WorldView.Unit] = []
+	var living: Array[WorldView.Unit] = []
+	for u in units:
+		if u.fade_ticks_left > 0:
+			fading.append(u)
+		else:
+			living.append(u)
+	fading.append_array(living)
+	return fading
+
+
+## Teammates first, then seat [param my_id] last so your own character draws
+## on top of teammates.
+static func ordered_players(
+		players: Array[WorldView.Player], my_id: int) -> Array[WorldView.Player]:
+	var out: Array[WorldView.Player] = []
+	var mine: WorldView.Player = null
+	for p in players:
+		if p.id == my_id:
+			mine = p
+		else:
+			out.append(p)
+	if mine:
+		out.append(mine)
+	return out
+
+
 func _ready() -> void:
 	var tile_set: TileSet = load("res://client/assets/textures/grass.tres")
 	if not tile_set:
@@ -216,16 +254,10 @@ func _draw() -> void:
 	# Over the floor, under every body.
 	for d in _view.units:
 		_draw_charge_cue(d)
-	for d in _view.units:
+	for d in ordered_units(_view.units):
 		_draw_unit(d)
-	var mine: WorldView.Player = null
-	for p in _view.players:
-		if p.id == _my_id:
-			mine = p
-		else:
-			_draw_player(p)
-	if mine:
-		_draw_player(mine)
+	for p in ordered_players(_view.players, _my_id):
+		_draw_player(p)
 	# On top, so a shot is seen up to the moment it hits.
 	for s in _view.projectiles:
 		draw_circle(s.pos, s.radius, PROJECTILE_COLOR)
@@ -253,21 +285,24 @@ func _fill_floor() -> void:
 
 ## Its hurtbox's shape, turned with its facing; the label stays upright.
 func _draw_unit(d: WorldView.Unit) -> void:
-	var flashing := GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC
+	var alpha := unit_alpha(d)
+	var flashing := (d.fade_ticks_left <= 0
+			and GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
 	var appearance := ClientLoader.unit_appearances[d.unit_type]
 	var hurtbox := appearance.hurtbox
 	# Unturned, so the label sits over it whatever its facing.
 	var bounds := hurtbox.get_rect()
 	# Drawn around the unit's center, with +x along its facing.
 	draw_set_transform(d.pos, d.facing.angle())
-	hurtbox.draw(get_canvas_item(), FLASH_COLOR if flashing else appearance.color)
+	var body_color := FLASH_COLOR if flashing else appearance.color
+	hurtbox.draw(get_canvas_item(), Color(body_color, body_color.a * alpha))
 	if appearance.nose_size > 0:
-		_draw_nose(bounds.end.x, appearance.nose_size)
+		_draw_nose(bounds.end.x, appearance.nose_size, alpha)
 	draw_set_transform(Vector2.ZERO)
 	var label := (appearance.ready_label if _is_ready and appearance.ready_label
 			else appearance.label)
 	if label:
-		_draw_label(Vector2(d.pos.x, d.pos.y + bounds.position.y - LABEL_GAP), label)
+		_draw_label(Vector2(d.pos.x, d.pos.y + bounds.position.y - LABEL_GAP), label, alpha)
 
 
 ## Centered under [param rect], [constant LABEL_GAP] below it. Town's only
@@ -277,9 +312,10 @@ func _draw_label_below(rect: Rect2, text: String) -> void:
 
 
 ## Centered on [param baseline_center].
-func _draw_label(baseline_center: Vector2, text: String) -> void:
+func _draw_label(baseline_center: Vector2, text: String, alpha := 1.0) -> void:
 	draw_string(ThemeDB.fallback_font, baseline_center - Vector2(LABEL_WIDTH / 2, 0), text,
-			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE, LABEL_COLOR)
+			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE,
+			Color(LABEL_COLOR, LABEL_COLOR.a * alpha))
 
 
 ## As wide as the unit, from its edge along its facing.
@@ -333,13 +369,13 @@ func _draw_outline(shape: Shape2D) -> void:
 
 ## An equilateral triangle on the front edge, [param front] px ahead of the
 ## center, pointing along +x.
-func _draw_nose(front: float, size: float) -> void:
+func _draw_nose(front: float, size: float, alpha := 1.0) -> void:
 	var height := size * sqrt(3.0) / 2
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(front + height, 0),
 		Vector2(front, -size / 2),
 		Vector2(front, size / 2),
-	]), MARKING_COLOR)
+	]), Color(MARKING_COLOR, MARKING_COLOR.a * alpha))
 
 
 ## The slice of [param swing] active on its tick [param tick], from its

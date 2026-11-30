@@ -122,6 +122,7 @@ static func world_view_of(snap: Snapshot) -> WorldView:
 		d.ticks_since_struck = sd.ticks_since_struck
 		d.unit_type = sd.unit_type
 		d.charge_windup_ticks_left = sd.charge_windup_ticks_left
+		d.fade_ticks_left = sd.fade_ticks_left
 		out.units.append(d)
 	for ss in snap.projectiles:
 		var s := WorldView.Projectile.new()

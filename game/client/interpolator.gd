@@ -102,6 +102,8 @@ static func _blend(a: WorldView, b: WorldView, t: float) -> WorldView:
 		if da.charge_windup_ticks_left > 0 and db.charge_windup_ticks_left > 0:
 			d.charge_windup_ticks_left = lerpf(
 					da.charge_windup_ticks_left, db.charge_windup_ticks_left, t)
+		if da.fade_ticks_left > 0 and db.fade_ticks_left > 0:
+			d.fade_ticks_left = lerpf(da.fade_ticks_left, db.fade_ticks_left, t)
 		blended.units.append(d)
 	for sb in b.projectiles:
 		var sa := a.find_projectile(sb.id)

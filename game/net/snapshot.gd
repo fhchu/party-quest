@@ -65,6 +65,8 @@ class Unit:
 	## While its aim is locked for a charge, the ticks until it charges;
 	## else 0.
 	var charge_windup_ticks_left := 0.0
+	## While slain and fading out, the ticks left until it disappears; else 0.
+	var fade_ticks_left := 0.0
 
 
 class Projectile:
