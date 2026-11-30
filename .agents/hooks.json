@@ -6,7 +6,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "python3 .agents/hooks/before-bash.py",
+						"command": "python3 hooks/before-bash.py",
 						"timeout": 600
 					}
 				]
@@ -14,24 +14,16 @@
 		],
 		"SessionStart": [
 			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": ".agents/bin/worktree.sh include >&2 && echo '{}'",
-						"timeout": 120
-					}
-				]
+				"type": "command",
+				"command": "./bin/worktree.sh include >&2 && echo '{}'",
+				"timeout": 120
 			}
 		],
 		"PreInvocation": [
 			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "python3 .agents/hooks/log-turn.py",
-						"timeout": 60
-					}
-				]
+				"type": "command",
+				"command": "python3 hooks/log-turn.py",
+				"timeout": 60
 			}
 		],
 		"PostToolUse": [
@@ -40,7 +32,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "python3 .agents/hooks/log-turn.py",
+						"command": "python3 hooks/log-turn.py",
 						"timeout": 10
 					}
 				]
@@ -48,13 +40,9 @@
 		],
 		"Stop": [
 			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "python3 .agents/hooks/ui-shots-on-stop.py",
-						"timeout": 30
-					}
-				]
+				"type": "command",
+				"command": "python3 hooks/ui-shots-on-stop.py",
+				"timeout": 30
 			}
 		]
 	}

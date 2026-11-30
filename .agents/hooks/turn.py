@@ -30,8 +30,9 @@ LOGS = os.path.expanduser("~/.local/state/party-quest/turns")
 # input field each keeps the path or command in.
 EDITS = {"Edit": "file_path", "Write": "file_path", "MultiEdit": "file_path",
          "NotebookEdit": "file_path", "write_to_file": "TargetFile",
-         "replace_file_content": "TargetFile", "multi_replace_file_content": "TargetFile"}
-READS = {"Read": "file_path", "view_file": "AbsolutePath"}
+         "replace_file_content": "TargetFile", "multi_replace_file_content": "TargetFile",
+         "edit_file": "Path", "write_file": "Path"}
+READS = {"Read": "file_path", "view_file": "AbsolutePath", "read_file": "Path"}
 SHELLS = {"Bash": "command", "run_command": "CommandLine"}
 
 
