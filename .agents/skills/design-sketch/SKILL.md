@@ -7,7 +7,12 @@ description: Write the sketch the owner approves before code, for a new mechanic
 
 The rules are in `.agents/rules/design.md`; read it first. This is the shape.
 
-Post the sketch and wait for the owner's OK. Write no code first.
+Write the sketch to `.sketches/<name>.md` (gitignored, copied into
+worktrees via `.worktreeinclude`), link it in chat, and wait for the
+owner's OK. Write no code first. When the owner settles open calls or edits
+the file, update the sketch so the file stays the approved version that
+later branches, sessions or swarm workers read. Delete the sketch file once
+its work merges.
 
 - **What it does**, in a few lines, in the owner's terms.
 - **Data:** each piece of state, who owns it, and what's an attribute and
@@ -34,14 +39,18 @@ Post the sketch and wait for the owner's OK. Write no code first.
   written rule and each rule the owner gave against each state. Every
   conflict, and every state no rule covers, becomes an open call. Also
   list existing names the change makes untrue.
+- **Checklist:** verifiable behavior and test criteria derived from the
+  state walk (each non-trivial state and the test that proves it), grouped
+  by branch if stacked. Check items off in the sketch file as each is done.
 - **Open calls for the owner:** every choice the owner hasn't made (values,
   controls, UI, rules, names, where things go), each with its options as
   `.agents/rules/calls.md` says to give them. Under each
   option, name any further call picking it would force, and ask that call
   in the same batch.
 
-Before opening a PR for the sketched work, list for the owner every way
-the branch differs from the approved sketch: names, files, dependencies,
-behavior, and anything added or dropped. Wait for their OK; a difference
-is fine to propose, never to ship unannounced. With no differences, say
-so and open the PR.
+Before opening a PR for the sketched work, check the branch against the
+saved sketch file: verify every checklist item for this branch is done, and
+list for the owner every way the branch differs from the approved sketch:
+names, files, dependencies, behavior, and anything added or dropped. Wait
+for their OK; a difference is fine to propose, never to ship unannounced.
+With no differences, say so and open the PR.
