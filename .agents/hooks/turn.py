@@ -71,10 +71,13 @@ class Event:
                 entry.update({"tool": kind, key: args.get(fields[name], "")})
         return entry
 
-    def start_turn(self, prompt):
+    def start_turn(self, prompt, model=None):
         os.makedirs(LOGS, exist_ok=True)
+        header = {"start": time.time(), "prompt": prompt}
+        if model:
+            header["model"] = model
         with open(self.log, "w") as f:
-            f.write(json.dumps({"start": time.time(), "prompt": prompt}) + "\n")
+            f.write(json.dumps(header) + "\n")
 
     def record(self, entry):
         if os.path.exists(self.log):

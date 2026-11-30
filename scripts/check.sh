@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs every linter at once, then, if they all pass, every test suite at
 # once. Run it after writing code. Exit code 0 means everything passed.
+# Locally, untouched subsystems (game/, relay/, backend/) are skipped based
+# on files changed since BASE; pass --all (or set CI) to run everything.
 # A passing check prints one summary line; a failing one prints its output,
 # or for the game suite only what failed. A passing run is recorded for the
 # commit hook (pass_record); scripts/check.sh --pass-record prints that
@@ -152,17 +154,59 @@ finish() {
 	return "$failed"
 }
 
+check_all=0
 if [ "${1:-}" = --pass-record ]; then
 	pass_record
 	exit
+elif [ "${1:-}" = --all ]; then
+	check_all=1
+fi
+
+# changed_files: paths changed since BASE, including untracked work.
+changed_files() {
+	local index merge_base status=0
+	merge_base="$(git merge-base "$BASE" HEAD)" || return 1
+	index="$(whole_change_index)" || return 1
+	GIT_INDEX_FILE="$index" git diff --cached --name-only "$merge_base" || status=$?
+	rm -f "$index"
+	return "$status"
+}
+
+run_game=1
+run_relay=1
+run_backend=1
+if [ -z "${CI:-}" ] && [ "$check_all" = 0 ]; then
+	changed="$(changed_files)" || exit 1
+	if ! grep -qE '^(scripts/|deploy/)' <<<"$changed"; then
+		run_game=0
+		run_relay=0
+		run_backend=0
+		grep -qE '^game/' <<<"$changed" && run_game=1
+		grep -qE '^relay/' <<<"$changed" && run_relay=1
+		grep -qE '^backend/' <<<"$changed" && run_backend=1
+	fi
+fi
+
+skipped=()
+[ "$run_game" = 0 ] && skipped+=(game)
+[ "$run_relay" = 0 ] && skipped+=(relay)
+[ "$run_backend" = 0 ] && skipped+=(backend)
+if [ "${#skipped[@]}" -gt 0 ]; then
+	echo "Skipping untouched: ${skipped[*]} (pass --all to run everything)."
 fi
 
 echo "== lint"
-start gdstyle "files checked" game gdstyle check --no-color --max-warnings 0 .
-start godot-warnings "scripts loaded" game check_warnings
+if [ "$run_game" = 1 ]; then
+	start gdstyle "files checked" game gdstyle check --no-color --max-warnings 0 .
+	start godot-warnings "scripts loaded" game check_warnings
+fi
 # golangci-lint refuses a second copy at once unless allowed to.
-start golangci-lint/relay "issues" relay golangci-lint run --allow-parallel-runners ./...
-start golangci-lint/backend "issues" backend golangci-lint run --allow-parallel-runners ./...
+if [ "$run_relay" = 1 ]; then
+	start golangci-lint/relay "issues" relay golangci-lint run --allow-parallel-runners ./...
+fi
+if [ "$run_backend" = 1 ]; then
+	start golangci-lint/backend "issues" backend golangci-lint run --allow-parallel-runners ./...
+fi
 # Silent when clean, so it says so itself.
 start shellcheck "no issues" . sh -c \
 	'shellcheck -x scripts/*.sh .agents/bin/*.sh game/run-tests.sh game/ui-gallery.sh deploy/*.sh deploy/grafana/*.sh deploy/web-template/*.sh .github/*.sh && echo "no issues"'
@@ -183,7 +227,9 @@ start limits "limits in order" . check_limits
 # Values copied across files, against deploy/build.env where it holds them.
 start sync "copies in sync" . check_sync
 # Tests use only public members, or ones the owner listed.
-start private-members "private members" game check_private_members
+if [ "$run_game" = 1 ]; then
+	start private-members "private members" game check_private_members
+fi
 if [ -n "${SIZE_OK:-}" ]; then
 	echo "Size check skipped: SIZE_OK is set."
 elif [ -z "${CI:-}" ]; then
@@ -194,19 +240,23 @@ if ! finish; then
 	exit 1
 fi
 
-echo "== test"
-start game "Overall Summary" game ./run-tests.sh
-# go test prints a line per package; one line for all of them reads better.
-start go-test/relay "all passed" relay sh -c 'go test ./... && echo "all passed"'
-start go-test/backend "all passed" backend sh -c 'go test ./... && echo "all passed"'
-if ! finish; then
-	exit 1
+if [ "$run_game" = 1 ] || [ "$run_relay" = 1 ] || [ "$run_backend" = 1 ]; then
+	echo "== test"
+	[ "$run_game" = 1 ] && start game "Overall Summary" game ./run-tests.sh
+	# go test prints a line per package; one line for all of them reads better.
+	[ "$run_relay" = 1 ] && start go-test/relay "all passed" relay sh -c 'go test ./... && echo "all passed"'
+	[ "$run_backend" = 1 ] && start go-test/backend "all passed" backend sh -c 'go test ./... && echo "all passed"'
+	if ! finish; then
+		exit 1
+	fi
 fi
 
 # After the tests, which import the project first.
-echo "== measure"
-start snapshot "full lobby" game godot --headless --path . -s res://tools/snapshot_size.gd
-start export "data files" game check_export
-finish || exit 1
+if [ "$run_game" = 1 ]; then
+	echo "== measure"
+	start snapshot "full lobby" game godot --headless --path . -s res://tools/snapshot_size.gd
+	start export "data files" game check_export
+	finish || exit 1
+fi
 # After the tests, which can write files (Godot's import adds .uid files).
 pass_record > "$(git rev-parse --git-path check-passed)" || exit 1
