@@ -154,6 +154,9 @@ check_sync() {
 	expect_same "where the reviewer gate and review.py keep their records" \
 		"$(pick .agents/hooks/before-bash.py '^REVIEWED_DIR = os\.path\.expanduser\("(.+)"\)$')" \
 		"$(pick .agents/bin/review.py '^STATE = os\.path\.expanduser\("(.+)"\)$')"
+	expect_same "where turn.py and review.py keep turn logs" \
+		"$(pick .agents/hooks/turn.py '^LOGS = os\.path\.expanduser\("(.+)"\)$')" \
+		"$(pick .agents/bin/review.py '^TURNS = os\.path\.expanduser\("(.+)"\)$')"
 	expect_contains "the review line review.py reads" .agents/agents/reviewer.md \
 		"\`$(pick .agents/bin/review.py '^LINE_FORMAT = "(.+)"$')\`"
 	expect_same "where the reviewer gate and review.py keep a review's report" \

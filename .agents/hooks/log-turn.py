@@ -28,7 +28,7 @@ def main():
             if "toolCall" in payload:
                 e.record(e.tool_call())
             elif payload.get("lastUserInput") != e.prompt():
-                e.start_turn(payload.get("lastUserInput"))
+                e.start_turn(payload.get("lastUserInput"), payload.get("modelName"))
                 subprocess.run([WIKI_REMINDER], stdin=subprocess.DEVNULL,
                                env={**os.environ, "PARTY_QUEST_WIKI_RUNNER": "agy"})
         print("{}")

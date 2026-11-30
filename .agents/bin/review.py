@@ -14,12 +14,15 @@ REPORT_SUFFIX. Anything else records nothing and exits non-zero.
 The record comes from the reviewer's own output, so neither the reviewer
 nor the session that wants the review writes it.
 """
+import json
 import os
 import re
 import subprocess
 import sys
 
 STATE = os.path.expanduser("~/.local/state/party-quest/reviewed")
+TURNS = os.path.expanduser("~/.local/state/party-quest/turns")
+DEFAULT_AGY_MODEL = "gemini-4-neon-medium"
 REPORT_SUFFIX = ".md"
 # The reviewer's instructions (.agents/agents/reviewer.md) quote it.
 LINE_FORMAT = "REVIEWED <branch> <full sha> <base>"
@@ -32,6 +35,21 @@ LAST_LINE = re.compile(LINE_FORMAT
 def fail(message):
     print(message, file=sys.stderr)
     sys.exit(1)
+
+
+def agy_session_model():
+    """The calling Antigravity session's model from its turn log, or
+    DEFAULT_AGY_MODEL when unavailable or set to auto."""
+    conv = os.environ.get("ANTIGRAVITY_CONVERSATION_ID")
+    if conv:
+        try:
+            with open(os.path.join(TURNS, conv + ".jsonl")) as f:
+                model = json.loads(f.readline()).get("model", "")
+            if model and model != "auto":
+                return model
+        except (OSError, json.JSONDecodeError):
+            pass
+    return DEFAULT_AGY_MODEL
 
 
 def reviewer_command(worktree, prompt):
@@ -50,7 +68,8 @@ def reviewer_command(worktree, prompt):
     common = subprocess.run(
         ["git", "-C", worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"],
         capture_output=True, text=True, check=True).stdout.strip()
-    return ["agy", "-p", prompt, "--agent", "reviewer", "--add-dir", common]
+    return ["agy", "-p", prompt, "--agent", "reviewer",
+            "--model", agy_session_model(), "--add-dir", common]
 
 
 def main():
