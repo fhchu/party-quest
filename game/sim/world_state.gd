@@ -5,6 +5,7 @@ extends RefCounted
 
 const Player := preload("res://sim/player.gd")
 const Unit := preload("res://sim/unit.gd")
+const SlainUnit := preload("res://sim/slain_unit.gd")
 const RoomPlan := preload("res://sim/room_plan.gd")
 const RunPlan := preload("res://sim/run_plan.gd")
 const Projectile := preload("res://sim/projectile.gd")
@@ -41,7 +42,8 @@ var outcome := Outcome.NONE
 ## The tick its time runs out, set by a TIME_UP goal or
 ## [method WorldSimulator.show_result].
 var time_up_tick := NO_TIME_LIMIT
-## A frozen world only counts its tick, so snapshots still count up and
+## A frozen world stops combat and movement while still counting its tick and
+## finishing slain units' knockback and fade, so snapshots keep counting up and
 ## clients keep accepting them. Presses made meanwhile are spent, so none
 ## swings if it runs again.
 var frozen := false
@@ -60,6 +62,9 @@ var units: Array[Unit]:
 	set(value):
 		room.units = value
 var projectiles: Array[Projectile] = []
+## Slain units finishing their knockback and visual fade; out of combat and
+## steering.
+var slain: Array[SlainUnit] = []
 ## What players' busy actions hit with.
 var hit_areas: Array[HitArea] = []
 ## Every unit a swing touched during the last

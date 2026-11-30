@@ -24,6 +24,10 @@ extends Resource
 ## How long a run's result shows over its frozen world.
 @export var result_sec := 0.0
 
+@export_group("Unit")
+## How long a slain unit fades out visually after leaving combat.
+@export var slain_fade_sec := 0.0
+
 
 func arena() -> Rect2:
 	return Rect2(Vector2.ZERO, arena_size)

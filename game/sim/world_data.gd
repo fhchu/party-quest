@@ -33,6 +33,8 @@ var result_ticks := WorldLoader.result_ticks
 ## How far a swing pushes what it hits, in px, and over how long.
 var knockback_px := WorldLoader.knockback_px
 var knockback_ticks := WorldLoader.knockback_ticks
+## How long a slain unit fades out visually.
+var slain_fade_ticks := WorldLoader.slain_fade_ticks
 ## Health a swing deals to a damageable unit.
 var swing_damage := 1
 ## Units pick the nearest living player by distance rounded down to

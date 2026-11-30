@@ -93,6 +93,36 @@ func test_a_shield_turns_with_its_holders_facing() -> void:
 	])
 
 
+func test_a_live_unit_is_opaque_and_a_slain_unit_fades_linearly() -> void:
+	var u := WorldView.Unit.new()
+	assert_float(WorldRenderer.unit_alpha(u)).is_equal(1.0)
+	u.fade_ticks_left = ClientLoader.slain_fade_ticks
+	assert_float(WorldRenderer.unit_alpha(u)).is_equal_approx(1.0, 0.001)
+	u.fade_ticks_left = ClientLoader.slain_fade_ticks / 2.0
+	assert_float(WorldRenderer.unit_alpha(u)).is_equal_approx(0.5, 0.001)
+
+
+func test_fading_units_draw_before_live_units() -> void:
+	var live := WorldView.Unit.new()
+	live.id = 1
+	var fading := WorldView.Unit.new()
+	fading.id = 2
+	fading.fade_ticks_left = 5
+	var ordered := WorldRenderer.ordered_units([live, fading])
+	assert_array(ordered).is_equal([fading, live])
+
+
+func test_your_own_player_draws_after_teammates() -> void:
+	var p1 := WorldView.Player.new()
+	p1.id = 1
+	var p2 := WorldView.Player.new()
+	p2.id = 2
+	var p3 := WorldView.Player.new()
+	p3.id = 3
+	var ordered := WorldRenderer.ordered_players([p1, p2, p3], 2)
+	assert_array(ordered).is_equal([p1, p3, p2])
+
+
 func _shield_look(thickness: float, length: float) -> ClientLoader.ShieldLook:
 	var shield := ItemShield.new()
 	shield.thickness_px = thickness

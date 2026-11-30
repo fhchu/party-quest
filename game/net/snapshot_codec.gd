@@ -9,7 +9,8 @@ extends RefCounted
 ##         health u8, bits u8 (PLAYER_CONNECTED, PLAYER_INVULNERABLE),
 ##         slot count u8, slot ticks u8 × slot count
 ## unit:  id u16, pos 2×u16 (POS_SCALE), facing u8 (FACING_STEP),
-##         unit_type u8, ticks_since_struck u8, charge_windup_ticks_left u8
+##         unit_type u8, ticks_since_struck u8, charge_windup_ticks_left u8,
+##         fade_ticks_left u8
 ## projectile: id u16, pos 2×u16 (POS_SCALE), radius u8 (RADIUS_SCALE)
 ## [/codeblock]
 ## tests/net/snapshot_codec_test.gd checks every value the game can produce
@@ -23,7 +24,7 @@ const HEADER_SIZE := 4 + 1 + 1 + 2 + 2 + 1 + 1 + 1
 ## A player up to its slot ticks.
 const PLAYER_SIZE := 1 + 2 * 2 + 1 + 1 + 1 + 1
 const SLOT_TICKS_SIZE := 1
-const UNIT_SIZE := 2 + 2 * 2 + 1 + 1 + 1 + 1
+const UNIT_SIZE := 2 + 2 * 2 + 1 + 1 + 1 + 1 + 1
 const PROJECTILE_SIZE := 2 + 2 * 2 + 1
 
 ## Positions are sent in 1/POS_SCALE px, as unsigned 16-bit numbers: far
@@ -74,6 +75,7 @@ static func pack(snap: Snapshot) -> PackedByteArray:
 		out.put_u8(d.unit_type)
 		out.put_u8(d.ticks_since_struck)
 		out.put_u8(roundi(d.charge_windup_ticks_left))
+		out.put_u8(roundi(d.fade_ticks_left))
 	for s in snap.projectiles:
 		out.put_u16(s.id)
 		_put_pos(out, s.pos)
@@ -115,6 +117,7 @@ static func unpack(bytes: PackedByteArray) -> Snapshot:
 		d.unit_type = buf.get_u8()
 		d.ticks_since_struck = buf.get_u8()
 		d.charge_windup_ticks_left = buf.get_u8()
+		d.fade_ticks_left = buf.get_u8()
 		snap.units.append(d)
 	for i in projectile_count:
 		var s := Snapshot.Projectile.new()

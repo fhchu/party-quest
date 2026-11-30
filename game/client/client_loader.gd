@@ -26,6 +26,8 @@ const CURSOR_FILE := "ui_cursor.png"
 
 static var player_hurtbox: Shape2D = BALANCE.player_hurtbox
 static var player_max_health: int = BALANCE.player_max_health
+## How long a slain unit fades out visually, in ticks.
+static var slain_fade_ticks := GameTime.ticks(BALANCE.slain_fade_sec)
 ## Gold's number in the lobby state's inventories.
 static var gold_index: int = ITEMS.index_of_id(GOLD.id)
 ## How to show each item, by its number in lobby states.

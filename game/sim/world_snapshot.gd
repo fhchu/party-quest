@@ -41,6 +41,14 @@ static func of(world: WorldState) -> Snapshot:
 		if d.is_aim_locked() and d.locked_attack == Unit.Attack.CHARGE:
 			sd.charge_windup_ticks_left = d.lock_ticks_left
 		snap.units.append(sd)
+	for s in world.slain:
+		var sd := Snapshot.Unit.new()
+		sd.id = s.id
+		sd.pos = s.pos
+		sd.facing = s.facing
+		sd.unit_type = s.unit_type
+		sd.fade_ticks_left = s.fade_ticks_left
+		snap.units.append(sd)
 	for s in world.projectiles:
 		var ss := Snapshot.Projectile.new()
 		ss.id = s.id

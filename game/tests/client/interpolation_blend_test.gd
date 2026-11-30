@@ -110,6 +110,23 @@ func test_a_charge_windup_held_in_both_snapshots_blends() -> void:
 	assert_float(drawn.units[0].charge_windup_ticks_left).is_equal_approx(3.5, 0.001)
 
 
+func test_a_slain_units_fade_ticks_blend_between_snapshots() -> void:
+	var fresh := Interpolator.new()
+	var a := WorldView.new()
+	a.tick = 100
+	var b := WorldView.new()
+	b.tick = a.tick + 1
+	a.units.append(_unit(1, Vector2(100, 0)))
+	b.units.append(_unit(1, Vector2(104, 0)))
+	a.units[0].fade_ticks_left = 10
+	b.units[0].fade_ticks_left = 9
+	fresh.add(a, NOW)
+	fresh.add(b, NOW + GameTime.TICK_SEC)
+	var drawn := fresh.view(NOW + fresh.delay_sec + 0.5 / GameTime.TICK_RATE)
+	assert_float(drawn.units[0].fade_ticks_left).is_equal_approx(9.5, 0.001)
+	assert_vector(drawn.units[0].pos).is_equal_approx(Vector2(102, 0), Vector2.ONE * 0.001)
+
+
 ## A view at [param tick] holding a player at (tick, 0) and a unit.
 func _with_a_player_and_a_unit(tick: int) -> WorldView:
 	var view := WorldView.new()
