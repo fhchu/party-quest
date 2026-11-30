@@ -21,18 +21,19 @@ const DEAD_ZONE_SEC := GameTime.TICK_SEC
 ## One long frame (a hidden tab, a stall) mustn't move the delay all at
 ## once. This is a few normal frames.
 const MAX_STEP_SEC := 0.1
-## A gap between frames this long means the game loop stalled, as in a hidden
-## tab. Snapshots handed over after it may have waited in a queue, so their
-## arrival times say nothing about the link.
-const STALL_SEC := 0.25
-## The most the drawing lags the newest snapshots when adapting. Past it, a
-## worse link shows as freezes instead of more delay.
-const MAX_DELAY_SEC := 0.25
 ## The least the drawing lags the newest snapshots when adapting, and where
 ## it starts before snapshots have sized it. On a good link the target sits
 ## below it, so the delay stays put instead of following the wobble of frames
 ## and server sends; that also covers frame timing.
 const MIN_DELAY_SEC := 0.06
+## A gap between frames this long means the game loop stalled, as in a hidden
+## tab, an unfocused window or a slow startup frame. Snapshots handed over
+## after it may have waited in a queue, so their arrival times say nothing
+## about the link.
+const STALL_SEC := MIN_DELAY_SEC
+## The most the drawing lags the newest snapshots when adapting. Past it, a
+## worse link shows as freezes instead of more delay.
+const MAX_DELAY_SEC := 0.25
 ## How far each snapshot moves the clock toward its own reading: a small step,
 ## so jitter averages out.
 const CLOCK_SMOOTHING := 0.05
@@ -55,6 +56,9 @@ var _transits: Array[Transit] = []
 ## Server time minus local time, smoothed.
 var _clock_offset := 0.0
 var _have_clock := false
+## True when the clock was seeded from a stalled frame, before any unstalled
+## arrival has been timed.
+var _clock_provisional := false
 ## Added to local time to get the time drawn.
 var _render_offset := 0.0
 ## Moving toward the target, which continues until it's reached even
@@ -120,10 +124,19 @@ static func _blend(a: WorldView, b: WorldView, t: float) -> WorldView:
 func add(snap: WorldView, now: float) -> bool:
 	if _snaps.any(func(held: WorldView) -> bool: return held.tick == snap.tick):
 		return false
+	var stalled := _last_update_at > -INF and now - _last_update_at > STALL_SEC
 	# A late snapshot is no use to draw, but its arrival is exactly what the
 	# delay has to cover, so it's timed first.
-	if not _have_clock or now - _last_update_at <= STALL_SEC:
+	if not stalled:
 		_time_arrival(snap, now)
+	elif not _have_clock or (
+			_clock_provisional and (_snaps.is_empty() or snap.tick > _snaps[-1].tick)):
+		# Re-anchor to the newest snapshot in a stalled startup batch without
+		# polluting the transit window or jitter estimate.
+		_clock_offset = time_of(snap) - now
+		_render_offset = _clock_offset - delay_sec
+		_have_clock = true
+		_clock_provisional = true
 	if not _snaps.is_empty() and snap.tick < _snaps[-1].tick:
 		return false
 	if not _snaps.is_empty() and snap.layout_number != _snaps[-1].layout_number:
@@ -134,17 +147,20 @@ func add(snap: WorldView, now: float) -> bool:
 
 func _time_arrival(snap: WorldView, now: float) -> void:
 	var offset := time_of(snap) - now
+	if not _have_clock or _clock_provisional or absf(offset - _clock_offset) > CLOCK_RESET_SEC:
+		_clock_offset = offset
+		_render_offset = _clock_offset - delay_sec
+		_have_clock = true
+		_clock_provisional = false
+		_correcting = false
+		_transits.clear()
+		_transits.append(Transit.new(now, offset))
+		return
 	if not _transits.is_empty():
 		var change := absf(offset - _transits[-1].offset)
 		_jitter += (change - _jitter) * JITTER_GAIN
 	_transits.append(Transit.new(now, offset))
-	if not _have_clock or absf(offset - _clock_offset) > CLOCK_RESET_SEC:
-		_clock_offset = offset
-		if not _have_clock:
-			_render_offset = _clock_offset - delay_sec
-		_have_clock = true
-	else:
-		_clock_offset = lerpf(_clock_offset, offset, CLOCK_SMOOTHING)
+	_clock_offset = lerpf(_clock_offset, offset, CLOCK_SMOOTHING)
 
 
 ## Moves the delay toward one snapshot interval behind the latest-arriving
@@ -158,7 +174,7 @@ func _time_arrival(snap: WorldView, now: float) -> void:
 ## After a stalled frame it doesn't pause: no snapshots arrived because the
 ## game loop wasn't running (a hidden tab), not because they were late.
 func update(now: float, delta: float) -> void:
-	var stalled := now - _last_update_at > STALL_SEC
+	var stalled := _last_update_at > -INF and now - _last_update_at > STALL_SEC
 	_last_update_at = now
 	while not _transits.is_empty() and _transits[0].arrival < now - TRANSIT_WINDOW_SEC:
 		_transits.pop_front()
@@ -222,6 +238,7 @@ func reset() -> void:
 	_snaps.clear()
 	_transits.clear()
 	_have_clock = false
+	_clock_provisional = false
 	_correcting = false
 	_jitter = 0.0
 

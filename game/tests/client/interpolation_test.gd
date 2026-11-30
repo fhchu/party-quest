@@ -150,16 +150,33 @@ func _hold_only(snap: WorldView) -> void:
 	interp._snaps.append(snap)
 
 
+## Adds [param count] consecutive snapshots starting at [param first_tick], all
+## arriving at [param arrived_at].
+func _add_burst(target: Interpolator, first_tick: int, count: int, arrived_at: float) -> void:
+	for i in count:
+		var snap := WorldView.new()
+		snap.tick = first_tick + i
+		target.add(snap, arrived_at)
+
+
+## A snapshot of [param tick].
+func _snap_at(tick: int) -> WorldView:
+	var snap := WorldView.new()
+	snap.tick = tick
+	return snap
+
+
 func test_drawing_pauses_at_the_newest_snapshot() -> void:
 	_arrivals(NOW, 0.0)
 	_settle(NOW)
 	var newest := _snapshot_late_by(NOW, 0.0)
 	_hold_only(newest)
 	var earlier := interp.delay_ms()
-	# Long enough for drawing to pass the newest snapshot's time.
-	var later := NOW + interp.delay_ms() / 1000.0 + 0.1
-	interp.update(later, FRAME_SEC)
-	assert_float(later + interp._render_offset).is_equal_approx(
+	# Long enough for drawing to pass the newest snapshot's time at 60 Hz.
+	var span := interp.delay_ms() / 1000.0 + 0.1
+	_run_on(NOW, span)
+	var ended := NOW + (roundi(span / FRAME_SEC) - 1) * FRAME_SEC
+	assert_float(ended + interp._render_offset).is_equal_approx(
 			Interpolator.time_of(newest), TOLERANCE)
 	assert_int(interp.delay_ms()).is_greater(earlier)
 
@@ -212,10 +229,69 @@ func test_snapshots_queued_during_a_stall_leave_the_delay_alone() -> void:
 func test_the_first_snapshot_starts_the_clock_even_after_a_stall() -> void:
 	var fresh := Interpolator.new()
 	fresh.update(NOW, FRAME_SEC)
-	var snap := WorldView.new()
-	snap.tick = 100
-	fresh.add(snap, NOW + Interpolator.STALL_SEC * 2)
+	fresh.add(_snap_at(100), NOW + Interpolator.STALL_SEC * 2)
 	assert_int(fresh.delay_ms()).is_equal(roundi(fresh.delay_sec * 1000))
+
+
+func test_a_startup_stall_burst_keeps_the_minimum_delay_and_zero_jitter() -> void:
+	var fresh := Interpolator.new()
+	fresh.update(NOW, FRAME_SEC)
+	var after_stall := NOW + 0.3
+	_add_burst(fresh, 100, 10, after_stall)
+	fresh.update(after_stall, 0.3)
+	var next_at := after_stall + GameTime.TICK_SEC
+	fresh.add(_snap_at(110), next_at)
+	fresh.update(next_at, GameTime.TICK_SEC)
+	assert_int(fresh.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
+	assert_int(fresh.jitter_ms()).is_equal(0)
+
+
+## Steps [param target] at 60 Hz from [param start] up to [param until].
+func _step_to(target: Interpolator, start: float, until: float) -> void:
+	var at := start + FRAME_SEC
+	while at < until:
+		target.update(at, FRAME_SEC)
+		at += FRAME_SEC
+
+
+## Adds [param count] on-time snapshots starting at [param first_tick], stepping
+## [param target] at 60 Hz between them.
+func _feed_steady(target: Interpolator, first_tick: int, count: int, start: float) -> void:
+	var at := start
+	for i in count:
+		var next_at := at + GameTime.TICK_SEC
+		_step_to(target, at, next_at)
+		target.add(_snap_at(first_tick + i), next_at)
+		target.update(next_at, FRAME_SEC)
+		at = next_at
+
+
+func test_a_clock_reset_resets_the_delay_and_clears_old_transits() -> void:
+	var fresh := Interpolator.new()
+	fresh.add(_snap_at(100), NOW)
+	fresh.update(NOW, FRAME_SEC)
+	# A late snapshot that pushes the delay up if kept past the reset.
+	var late_at := NOW + GameTime.TICK_SEC + 0.1
+	_step_to(fresh, NOW, late_at)
+	fresh.add(_snap_at(101), late_at)
+	fresh.update(late_at, FRAME_SEC)
+	assert_int(fresh.delay_ms()).is_greater(roundi(Interpolator.MIN_DELAY_SEC * 1000))
+	# A snapshot more than CLOCK_RESET_SEC ahead triggers a clock reset.
+	var reset_at := late_at + GameTime.TICK_SEC
+	_step_to(fresh, late_at, reset_at)
+	fresh.add(_snap_at(120), reset_at)
+	fresh.update(reset_at, FRAME_SEC)
+	_feed_steady(fresh, 121, 10, reset_at)
+	assert_int(fresh.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
+
+
+func test_a_frame_longer_than_the_minimum_delay_is_a_stall() -> void:
+	_arrivals(NOW, 0.0)
+	_settle(NOW)
+	_hold_only(_snapshot_late_by(NOW, 0.0))
+	var earlier := interp.delay_ms()
+	interp.update(NOW + Interpolator.MIN_DELAY_SEC + 0.02, FRAME_SEC)
+	assert_int(interp.delay_ms()).is_equal(earlier)
 
 
 func test_fixed_delay_stays_put() -> void:

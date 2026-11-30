@@ -69,12 +69,18 @@ func test_units_blend_with_their_own_earlier_position() -> void:
 ## (cycling), and returns the measured jitter.
 func _jitter_of(lates: Array[float], count: int) -> int:
 	var fresh := Interpolator.new()
+	var frame := 1.0 / 60
+	var now := 0.0
 	for i in count:
 		var snap := WorldView.new()
 		snap.tick = i + 1
 		var arrived := Interpolator.time_of(snap) + lates[i % lates.size()]
+		while now + frame < arrived:
+			now += frame
+			fresh.update(now, frame)
 		fresh.add(snap, arrived)
-		fresh.update(arrived, GameTime.TICK_SEC)
+		fresh.update(arrived, arrived - now)
+		now = arrived
 	return fresh.jitter_ms()
 
 

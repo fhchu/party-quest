@@ -369,7 +369,7 @@ func _on_snapshot(snap: Snapshot) -> void:
 	var peer := multiplayer.multiplayer_peer as ClientPeer
 	_client_state.frames_counted(
 			now, peer.frames_received(), peer.frames_missed(), peer.frames_late())
-	if not _client_state.snapshot_received(snap, now):
+	if not _client_state.snapshot_received(snap, now, peer.last_packet_at()):
 		return
 	_last_snap_at = now
 
