@@ -26,7 +26,7 @@ extends Resource
 
 @export_group("Unit")
 ## How long a slain unit fades out visually after leaving combat.
-@export var slain_fade_sec := 0.5
+@export var slain_fade_sec := 0.0
 
 
 func arena() -> Rect2:

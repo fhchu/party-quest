@@ -102,9 +102,9 @@ static func start(plan: RunPlan = null, previous: WorldState = null) -> WorldSta
 
 
 ## Moves the party into [param next]: as they left it if they've been
-## there, else as its data lays it out. Shots in flight and what players hit
-## with are gone, and every player arrives in a neutral stance (see
-## [method Player.reset_stance]).
+## there, else as its data lays it out. Shots in flight, fading slain units
+## and what players hit with are gone, and every player arrives in a neutral
+## stance (see [method Player.reset_stance]).
 static func enter_room(world: WorldState, next: RoomPlan) -> void:
 	if world.rooms.has(next):
 		world.room = world.rooms[next]

@@ -72,10 +72,10 @@ static func time_of(snap: WorldView) -> float:
 
 
 ## [param a] and [param b] blended [param t] of the way from a to b. What
-## changes smoothly blends: positions, a unit's facing, a charge's wind-up
-## held in both. Everything else comes from b, since the blended positions
-## are already moving toward b's; an event in b (a hit, a swing) then shows
-## as the motion it causes starts.
+## changes smoothly blends: positions, a unit's facing, and a charge's
+## wind-up or slain fade held in both. Everything else comes from b, since
+## the blended positions are already moving toward b's; an event in b (a hit,
+## a swing) then shows as the motion it causes starts.
 static func _blend(a: WorldView, b: WorldView, t: float) -> WorldView:
 	var blended := WorldView.new()
 	blended.tick = b.tick
