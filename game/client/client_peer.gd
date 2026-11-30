@@ -19,6 +19,16 @@ var _transport_status := CONNECTION_CONNECTING
 ## before; see [method _poll].
 var _lost_pending := false
 var _link := Link.new()
+## When the last packet popped by Godot arrived, in local seconds.
+var _last_packet_at := 0.0
+## Arrival time for frames currently being read from the transport; 0 means
+## stamp with [method _now] on delivery.
+var _frame_at := 0.0
+
+
+func _get_packet_script() -> PackedByteArray:
+	_last_packet_at = _incoming[0].arrived_at
+	return super()
 
 
 func _get_unique_id() -> int:
@@ -97,8 +107,16 @@ func drop_delayed() -> void:
 		lag.clear()
 
 
+## When the last packet Godot read arrived, in local seconds.
+func last_packet_at() -> float:
+	return _last_packet_at
+
+
 func _deliver(packet: Packet) -> void:
-	_after_lag(func() -> void: _incoming.append(packet))
+	var at := _frame_at
+	_after_lag(func() -> void:
+			packet.arrived_at = _now() if lag or at == 0.0 else at
+			_incoming.append(packet))
 
 
 ## Reads what the transport received, passing each frame to [method _on_frame]

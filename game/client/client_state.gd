@@ -201,10 +201,11 @@ func lobby_received(state: LobbyState) -> void:
 
 
 ## Returns whether [param snap] was accepted: false for one older than what's
-## already in.
-func snapshot_received(snap: Snapshot, now: float) -> bool:
+## already in. [param now] is when the client saw it; [param arrived_at] is
+## when it arrived off the network.
+func snapshot_received(snap: Snapshot, now: float, arrived_at: float) -> bool:
 	var arrived := world_view_of(snap)
-	if not interpolator.add(arrived, now):
+	if not interpolator.add(arrived, arrived_at):
 		return false
 	var own: WorldView.Player = null
 	for p in arrived.players:

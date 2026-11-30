@@ -196,6 +196,8 @@ class Packet:
 	var from: int
 	var mode: MultiplayerPeer.TransferMode
 	var data: PackedByteArray
+	## When the packet arrived on the client, in local seconds; 0 on the server.
+	var arrived_at := 0.0
 
 	func _init(peer: int, transfer_mode: MultiplayerPeer.TransferMode,
 			bytes: PackedByteArray) -> void:
