@@ -3,6 +3,14 @@ extends RefCounted
 ## moment. Nothing is predicted: everything, your own player included, is
 ## drawn between snapshots that have already arrived.
 
+## NONE before the first snapshot; PROVISIONAL when seeded from a stalled frame
+## before any unstalled arrival; SYNCED once an unstalled arrival is timed.
+enum Clock {
+	NONE,
+	PROVISIONAL,
+	SYNCED,
+}
+
 const WorldView := preload("res://client/world_view.gd")
 
 ## How far back arrival times count when sizing the delay. Longer
@@ -55,10 +63,7 @@ var _snaps: Array[WorldView] = []
 var _transits: Array[Transit] = []
 ## Server time minus local time, smoothed.
 var _clock_offset := 0.0
-var _have_clock := false
-## True when the clock was seeded from a stalled frame, before any unstalled
-## arrival has been timed.
-var _clock_provisional := false
+var _clock := Clock.NONE
 ## Added to local time to get the time drawn.
 var _render_offset := 0.0
 ## Moving toward the target, which continues until it's reached even
@@ -129,14 +134,13 @@ func add(snap: WorldView, now: float) -> bool:
 	# delay has to cover, so it's timed first.
 	if not stalled:
 		_time_arrival(snap, now)
-	elif not _have_clock or (
-			_clock_provisional and (_snaps.is_empty() or snap.tick > _snaps[-1].tick)):
+	elif _clock == Clock.NONE or (
+			_clock == Clock.PROVISIONAL and (_snaps.is_empty() or snap.tick > _snaps[-1].tick)):
 		# Re-anchor to the newest snapshot in a stalled startup batch without
 		# polluting the transit window or jitter estimate.
 		_clock_offset = time_of(snap) - now
 		_render_offset = _clock_offset - delay_sec
-		_have_clock = true
-		_clock_provisional = true
+		_clock = Clock.PROVISIONAL
 	if not _snaps.is_empty() and snap.tick < _snaps[-1].tick:
 		return false
 	if not _snaps.is_empty() and snap.layout_number != _snaps[-1].layout_number:
@@ -147,11 +151,10 @@ func add(snap: WorldView, now: float) -> bool:
 
 func _time_arrival(snap: WorldView, now: float) -> void:
 	var offset := time_of(snap) - now
-	if not _have_clock or _clock_provisional or absf(offset - _clock_offset) > CLOCK_RESET_SEC:
+	if _clock != Clock.SYNCED or absf(offset - _clock_offset) > CLOCK_RESET_SEC:
 		_clock_offset = offset
 		_render_offset = _clock_offset - delay_sec
-		_have_clock = true
-		_clock_provisional = false
+		_clock = Clock.SYNCED
 		_correcting = false
 		_transits.clear()
 		_transits.append(Transit.new(now, offset))
@@ -178,7 +181,7 @@ func update(now: float, delta: float) -> void:
 	_last_update_at = now
 	while not _transits.is_empty() and _transits[0].arrival < now - TRANSIT_WINDOW_SEC:
 		_transits.pop_front()
-	if not _have_clock:
+	if _clock == Clock.NONE:
 		return
 	if fixed:
 		_render_offset = _clock_offset - delay_sec
@@ -237,8 +240,7 @@ func view(now: float) -> WorldView:
 func reset() -> void:
 	_snaps.clear()
 	_transits.clear()
-	_have_clock = false
-	_clock_provisional = false
+	_clock = Clock.NONE
 	_correcting = false
 	_jitter = 0.0
 

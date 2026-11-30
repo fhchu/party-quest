@@ -16,11 +16,10 @@ var interp: Interpolator
 
 func before_test() -> void:
 	interp = Interpolator.new()
-	interp._have_clock = true
-	# Any value: only differences from it matter.
-	interp._clock_offset = 5.0
-	interp._render_offset = interp._clock_offset - interp.delay_sec
+	# Any offset: only differences from it matter.
+	interp.add(_snap_at(roundi((NOW + 5.0) * GameTime.TICK_RATE)), NOW)
 	# Far ahead of anything drawn, so drawing never catches up and pauses.
+	interp._snaps.clear()
 	interp._snaps.append(_snapshot_late_by(NOW, -60.0))
 
 
