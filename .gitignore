@@ -40,3 +40,7 @@ known_hosts
 # already tracked (the test addon's) stay tracked.
 *.png
 *.png.import
+
+# Local design sketches kept out of git history and copied into worktrees
+# via .worktreeinclude (see .agents/skills/design-sketch/SKILL.md).
+/.sketches/

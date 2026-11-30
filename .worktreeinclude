@@ -5,3 +5,4 @@
 # gitignored files are copied, so the tracked files beside the assets are
 # left alone.
 /game/client/assets/
+/.sketches/
