@@ -14,10 +14,14 @@ set -eu
 worktree="$1" branch="$2" base="$3"
 cd "$worktree"
 
-# The rule files a review checks against, from the repo root.
-rules=(AGENTS.md .agents/rules/design.md .agents/rules/style.md .agents/rules/tests.md)
-
 commit="$(git rev-parse "$branch")"
+# AGENTS.md is already loaded into the reviewer's system prompt; tests.md is
+# only needed when the diff touches test files.
+rules=(.agents/rules/design.md .agents/rules/style.md)
+if git diff --name-only "$base...$commit" | grep -qE '^game/tests/|_test\.go$'; then
+	rules+=(.agents/rules/tests.md)
+fi
+
 echo "== Reviewing $branch at $commit"
 echo
 echo "== Commits since $base"
