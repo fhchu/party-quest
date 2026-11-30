@@ -45,8 +45,12 @@ def reviewer_command(worktree, prompt):
         return [os.environ.get("CLAUDE_CODE_EXECPATH", "claude"), "-p", prompt,
                 "--agent", "reviewer", "--allowedTools", *allowed]
     # Antigravity's headless runs read their allowed commands from the
-    # user's settings.
-    return ["agy", "-p", prompt, "--agent", "reviewer"]
+    # user's settings; its sandbox needs the shared git dir so git works
+    # inside a worktree.
+    common = subprocess.run(
+        ["git", "-C", worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True, text=True, check=True).stdout.strip()
+    return ["agy", "-p", prompt, "--agent", "reviewer", "--add-dir", common]
 
 
 def main():

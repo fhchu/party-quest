@@ -1,6 +1,6 @@
 ---
-trigger: glob
-globs: "**/*.gd, **/*.go, **/*.sh, **/*.py"
+trigger: model_decision
+description: "Language style, naming, comments, dead code, and constants rules for GDScript, Go, shell, and Python files."
 paths:
   - "**/*.gd"
   - "**/*.go"
