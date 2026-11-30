@@ -164,10 +164,12 @@ fi
 
 # changed_files: paths changed since BASE, including untracked work.
 changed_files() {
-	local index
+	local index merge_base status=0
+	merge_base="$(git merge-base "$BASE" HEAD)" || return 1
 	index="$(whole_change_index)" || return 1
-	GIT_INDEX_FILE="$index" git diff --cached --name-only "$(git merge-base "$BASE" HEAD)"
+	GIT_INDEX_FILE="$index" git diff --cached --name-only "$merge_base" || status=$?
 	rm -f "$index"
+	return "$status"
 }
 
 run_game=1
