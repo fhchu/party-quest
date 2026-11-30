@@ -12,6 +12,7 @@ pin() { sed -n "s/^ *$1: *//p" "$2" | head -n 1; }
 
 check() {
 	name=$1 repo=$2 current=$3 file=$4
+	[ -n "$current" ] || { echo "$name: pin not found in $file" >&2; exit 1; }
 	latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
 	# Tags are like v1.2.3 or 4.7.2-stable; pins are bare versions.
 	latest=${latest#v}
@@ -21,11 +22,15 @@ check() {
 	fi
 }
 
+build_env=deploy/build.env
 ci=.github/workflows/check.yml
 release=.github/workflows/release.yml
 gdunit=game/addons/gdUnit4/plugin.cfg
 
-check Godot godotengine/godot "$(pin GODOT_VERSION $ci)" "$ci, $release, deploy/Dockerfile"
+# shellcheck source=deploy/build.env
+. "$build_env"
+
+check Godot godotengine/godot "$GODOT_VERSION" "$build_env"
 check GdUnit4 godot-gdunit-labs/gdUnit4 "$(sed -n 's/^version="\(.*\)"$/\1/p' $gdunit)" "$gdunit"
 check gdstyle atelico/gdstyle "$(pin GDSTYLE_VERSION $ci)" "$ci"
 check golangci-lint golangci/golangci-lint "$(pin GOLANGCI_LINT_VERSION $ci)" "$ci"
