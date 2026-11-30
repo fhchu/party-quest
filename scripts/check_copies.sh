@@ -170,15 +170,5 @@ check_sync() {
 
 	python3 .agents/bin/sync-agents.py --check || failed=1
 
-	# A path-scoped rule names its files twice: globs for Antigravity, paths
-	# for Claude Code.
-	local rule
-	for rule in .agents/rules/*.md; do
-		grep -q '^trigger: glob$' "$rule" || continue
-		expect_same "$rule's globs and paths" \
-			"$(pick "$rule" '^globs: "(.+)"$')" \
-			"$(sed -n '/^paths:$/,/^---$/s/^  - "\(.*\)"$/\1/p' "$rule" | paste -sd, - | sed 's/,/, /g')"
-	done
-
 	[ "$failed" = 0 ] && echo "copies in sync"
 }

@@ -1,6 +1,6 @@
 ---
-trigger: glob
-globs: "game/**, backend/**, relay/**, **/*.sh, .github/**"
+trigger: model_decision
+description: "Code design, architecture, dependencies, and data rules for game/, backend/, relay/, shell scripts, and .github/."
 paths:
   - "game/**"
   - "backend/**"

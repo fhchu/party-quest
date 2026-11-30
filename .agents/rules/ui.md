@@ -1,6 +1,6 @@
 ---
-trigger: glob
-globs: "game/client/**, **/*.tscn, game/tools/ui_gallery/**, game/ui-gallery.sh"
+trigger: model_decision
+description: "UI gallery screenshots, touch controls, and iPhone Safari rules for game/client/, .tscn scenes, and the UI gallery."
 paths:
   - "game/client/**"
   - "**/*.tscn"

@@ -1,6 +1,6 @@
 ---
-trigger: glob
-globs: "game/tests/**, **/*_test.go"
+trigger: model_decision
+description: "Test authoring and assertion rules for game/tests/ and Go *_test.go files."
 paths:
   - "game/tests/**"
   - "**/*_test.go"
