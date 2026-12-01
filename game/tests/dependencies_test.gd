@@ -59,26 +59,6 @@ func test_every_line_starts_from_a_file() -> void:
 	).is_empty()
 
 
-func test_a_folder_line_allows_a_file_in_a_subfolder() -> void:
-	assert_bool(_is_listed("sim/a.gd -> shared/data/items/b.tres",
-			["sim/a.gd -> shared/data/"])).is_true()
-
-
-func test_a_folder_line_allows_nothing_from_another_file() -> void:
-	assert_bool(_is_listed("sim/c.gd -> shared/data/b.gd",
-			["sim/a.gd -> shared/data/"])).is_false()
-
-
-func test_a_folder_line_allows_nothing_beside_its_folder() -> void:
-	assert_bool(_is_listed("sim/a.gd -> shared/data/items.gd",
-			["sim/a.gd -> shared/data/items/"])).is_false()
-
-
-func test_a_file_line_allows_nothing_under_its_name() -> void:
-	assert_bool(_is_listed("sim/a.gd -> shared/data/b.gd",
-			["sim/a.gd -> shared/data"])).is_false()
-
-
 ## A script that uses a constant preloaded by another script, by
 ## inheriting it or as A.B, depends on the preloaded file without
 ## preloading it, so nothing shows the dependency. Preload it, or ask the

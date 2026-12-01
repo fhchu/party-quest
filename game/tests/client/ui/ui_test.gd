@@ -7,8 +7,6 @@ const WorldView := preload("res://client/world_view.gd")
 const Protocol := preload("res://net/protocol.gd")
 const Lobby := preload("res://server/lobby.gd")
 const BALANCE := preload("res://shared/data/balance.tres")
-const Units := preload("res://tests/units.gd")
-const WorldRenderer := preload("res://client/world_renderer.gd")
 const GameView := preload("res://client/game_view.gd")
 const ClientState := preload("res://client/client_state.gd")
 const Client := preload("res://client/client.gd")
@@ -154,42 +152,17 @@ func _keys_shown(lobby_ui: LobbyUI, path: NodePath) -> bool:
 	return keys.is_visible_in_tree() and not is_zero_approx(keys.modulate.a)
 
 
-func test_move_keys_and_action_keys_show_on_their_own() -> void:
+func test_prompts_switch_between_keys_and_touch_buttons() -> void:
 	var lobby_ui := _lobby_ui(_prompting(false, GameView.ActionPrompt.KEYS))
 	assert_bool(_keys_shown(lobby_ui, ^"%Prompts/%Move")).is_false()
 	assert_bool(_keys_shown(lobby_ui, ^"%Prompts/%Slot1")).is_true()
-	lobby_ui.show_state(_prompting(true, GameView.ActionPrompt.NONE))
+	assert_bool(lobby_ui.get_node("%TouchControls/%Slot1Button").visible).is_false()
+	lobby_ui.show_state(_prompting(true, GameView.ActionPrompt.BUTTONS))
 	assert_bool(_keys_shown(lobby_ui, ^"%Prompts/%Move")).is_true()
-	assert_bool(_keys_shown(lobby_ui, ^"%Prompts/%Slot1")).is_false()
-
-
-func test_touch_buttons_replace_the_slot_keys() -> void:
-	var lobby_ui := _lobby_ui(_prompting(false, GameView.ActionPrompt.BUTTONS))
 	assert_bool(_keys_shown(lobby_ui, ^"%Prompts/%Slot1")).is_false()
 	assert_bool(_keys_shown(lobby_ui, ^"%Prompts/%Slot2")).is_false()
 	assert_bool(lobby_ui.get_node("%TouchControls/%Slot1Button").visible).is_true()
 	assert_bool(lobby_ui.get_node("%TouchControls/%Slot2Button").visible).is_true()
-	lobby_ui.show_state(_prompting(false, GameView.ActionPrompt.KEYS))
-	assert_bool(lobby_ui.get_node("%TouchControls/%Slot1Button").visible).is_false()
-	assert_bool(lobby_ui.get_node("%TouchControls/%Slot2Button").visible).is_false()
-
-
-func test_the_slot_1_button_shows_slot_1s_icon_as_it_changes() -> void:
-	var view := _prompting(false, GameView.ActionPrompt.BUTTONS)
-	var slot := GameView.ItemSlot.new()
-	slot.icon = PlaceholderTexture2D.new()
-	var other := GameView.ItemSlot.new()
-	other.icon = PlaceholderTexture2D.new()
-	view.item_slots = [slot, other]
-	var lobby_ui := _lobby_ui(view)
-	var drawn: Sprite2D = lobby_ui.get_node("%TouchControls/%Slot1Button/%Icon")
-	assert_object(drawn.texture).is_same(slot.icon)
-	view.item_slots = [other, slot]
-	lobby_ui.show_state(view)
-	assert_object(drawn.texture).is_same(other.icon)
-	view.item_slots = [null, slot]
-	lobby_ui.show_state(view)
-	assert_object(drawn.texture).is_null()
 
 
 ## An item named [param display_name] with an icon of its own.
@@ -200,31 +173,26 @@ func _item(display_name: String) -> GameView.ItemSlot:
 	return slot
 
 
-func test_an_empty_slots_button_shows_without_an_icon() -> void:
-	var view := _prompting(false, GameView.ActionPrompt.BUTTONS)
-	view.item_slots = [_item("Blade"), _item("Buckler")]
-	var lobby_ui := _lobby_ui(view)
-	view.item_slots = [null, null]
-	lobby_ui.show_state(view)
-	var slot_1: Control = lobby_ui.get_node("%TouchControls/%Slot1Button")
-	var slot_2: Control = lobby_ui.get_node("%TouchControls/%Slot2Button")
-	assert_bool(slot_1.visible).is_true()
-	assert_object((slot_1.get_node("%Icon") as Sprite2D).texture).is_null()
-	assert_bool(slot_2.visible).is_true()
-	assert_object((slot_2.get_node("%Icon") as Sprite2D).texture).is_null()
-
-
-func test_slot_2s_button_shows_slot_2s_icon_as_it_changes() -> void:
+func test_slot_buttons_show_each_slots_icon_and_clear_when_empty() -> void:
 	var view := _prompting(false, GameView.ActionPrompt.BUTTONS)
 	var first := _item("Blade")
 	var second := _item("Buckler")
 	view.item_slots = [first, second]
 	var lobby_ui := _lobby_ui(view)
-	var drawn: Sprite2D = lobby_ui.get_node("%TouchControls/%Slot2Button/%Icon")
-	assert_object(drawn.texture).is_same(second.icon)
+	var slot_1: Control = lobby_ui.get_node("%TouchControls/%Slot1Button")
+	var slot_2: Control = lobby_ui.get_node("%TouchControls/%Slot2Button")
+	assert_object((slot_1.get_node("%Icon") as Sprite2D).texture).is_same(first.icon)
+	assert_object((slot_2.get_node("%Icon") as Sprite2D).texture).is_same(second.icon)
 	view.item_slots = [second, first]
 	lobby_ui.show_state(view)
-	assert_object(drawn.texture).is_same(first.icon)
+	assert_object((slot_1.get_node("%Icon") as Sprite2D).texture).is_same(second.icon)
+	assert_object((slot_2.get_node("%Icon") as Sprite2D).texture).is_same(first.icon)
+	view.item_slots = [null, null]
+	lobby_ui.show_state(view)
+	assert_bool(slot_1.visible).is_true()
+	assert_bool(slot_2.visible).is_true()
+	assert_object((slot_1.get_node("%Icon") as Sprite2D).texture).is_null()
+	assert_object((slot_2.get_node("%Icon") as Sprite2D).texture).is_null()
 
 
 func test_key_prompts_follow_the_input_map() -> void:
@@ -232,22 +200,15 @@ func test_key_prompts_follow_the_input_map() -> void:
 	_bind(&"move_left", [_key(KEY_J)])
 	_bind(&"move_down", [_key(KEY_K)])
 	_bind(&"move_right", [_key(KEY_L)])
-	_bind(&"use_item_1", [_key(KEY_U)])
-	_bind(&"use_item_2", [_key(KEY_O)])
+	_bind(&"use_item_1", [InputEventMouseButton.new(), _key(KEY_U), _key(KEY_J)])
+	_bind(&"use_item_2", [])
 	var prompts := _lobby_ui(_state(_lobby(LobbyState.Phase.TOWN, [_seat(1)]))).get_node("%Prompts")
 	assert_str((prompts.get_node("%UpLabel") as Label).text).is_equal("I")
 	assert_str((prompts.get_node("%LeftLabel") as Label).text).is_equal("J")
 	assert_str((prompts.get_node("%DownLabel") as Label).text).is_equal("K")
 	assert_str((prompts.get_node("%RightLabel") as Label).text).is_equal("L")
 	assert_str((prompts.get_node("%UseItem1KeyLabel") as Label).text).is_equal("U")
-	assert_str((prompts.get_node("%UseItem2KeyLabel") as Label).text).is_equal("O")
-
-
-func test_key_prompts_name_the_first_key_and_mark_none() -> void:
-	_bind(&"use_item_1", [InputEventMouseButton.new(), _key(KEY_U), _key(KEY_J)])
-	assert_str(KeyPrompts.key_name(&"use_item_1")).is_equal("U")
-	_bind(&"use_item_1", [])
-	assert_str(KeyPrompts.key_name(&"use_item_1")).is_equal(KeyPrompts.UNBOUND)
+	assert_str((prompts.get_node("%UseItem2KeyLabel") as Label).text).is_equal(KeyPrompts.UNBOUND)
 
 
 func test_timer_rounds_up_to_whole_seconds() -> void:
@@ -287,18 +248,14 @@ func test_the_middle_line_follows_the_connection_and_the_result() -> void:
 				"shown for \"%s\"" % c[1]).is_equal(c[2])
 
 
-func test_town_waits_for_ready_until_everyone_is() -> void:
-	var lobby := _lobby(LobbyState.Phase.TOWN, [_seat(1)])
-	assert_bool(_state(lobby).waiting_for_ready).is_true()
-	lobby.all_ready = true
-	assert_bool(_state(lobby).waiting_for_ready).is_false()
-	lobby.phase = LobbyState.Phase.RUN
-	lobby.all_ready = false
-	assert_bool(_state(lobby).waiting_for_ready).is_false()
-
-
-func test_is_ready_follows_your_own_seat_only() -> void:
+func test_ready_flags_follow_lobby_and_your_seat() -> void:
 	var lobby := _lobby(LobbyState.Phase.TOWN,
 			[_seat(1), _seat(2, LobbyState.Participation.READY)])
+	assert_bool(_state(lobby, 1).waiting_for_ready).is_true()
 	assert_bool(_state(lobby, 1).is_ready).is_false()
 	assert_bool(_state(lobby, 2).is_ready).is_true()
+	lobby.all_ready = true
+	assert_bool(_state(lobby, 1).waiting_for_ready).is_false()
+	lobby.phase = LobbyState.Phase.RUN
+	lobby.all_ready = false
+	assert_bool(_state(lobby, 1).waiting_for_ready).is_false()

@@ -2,12 +2,10 @@ extends GdUnitTestSuite
 ## Ready and start in the Lobby on a test clock: by call, by hitting the
 ## town's READY unit and by walking through town's door.
 
-const Run := preload("res://server/run.gd")
 const Lobby := preload("res://server/lobby.gd")
 const Seat := preload("res://server/seat.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
 const LobbyDriver := preload("res://tests/server/lobby_driver.gd")
-const WorldState := preload("res://sim/world_state.gd")
 
 const TOWN := LobbyState.Phase.TOWN
 const RUN := LobbyState.Phase.RUN
@@ -25,14 +23,19 @@ func before_test() -> void:
 func test_start_needs_everyone_ready() -> void:
 	var a := d.join("a")
 	var b := d.join("b")
+	assert_bool(d.lobby.all_ready()).is_false()
 	d.lobby.set_ready(a, true)
+	assert_bool(d.lobby.all_ready()).is_false()
 	assert_bool(d.lobby.start_run(0)).is_false()
 	d.lobby.set_ready(b, true)
+	assert_bool(d.lobby.all_ready()).is_true()
+	assert_bool(d.lobby.state().all_ready).is_true()
 	assert_bool(d.lobby.start_run(0)).is_true()
 	assert_int(d.lobby.state().phase).is_equal(RUN)
 
 
 func test_an_empty_lobby_cant_start() -> void:
+	assert_bool(d.lobby.all_ready()).is_false()
 	assert_bool(d.lobby.start_run(0)).is_false()
 	assert_int(d.lobby.state().phase).is_equal(TOWN)
 
@@ -88,18 +91,13 @@ func test_the_town_door_never_heals() -> void:
 	assert_int(p.invulnerable_ticks).is_equal(0)
 
 
-func test_a_drop_clears_ready() -> void:
+func test_a_drop_clears_ready_and_leaves_the_rest_free_to_start() -> void:
 	var a := d.join("a")
+	var b := d.join("b")
 	d.lobby.set_ready(a, true)
 	d.lobby.drop(a)
 	assert_int(a.participation).is_equal(NOT_READY)
 	assert_int(d.lobby.state().seats[0].participation).is_equal(LobbyState.Participation.NOT_READY)
-
-
-func test_a_town_drop_leaves_the_rest_free_to_start() -> void:
-	var a := d.join("a")
-	var b := d.join("b")
-	d.lobby.drop(a)
 	d.lobby.set_ready(b, true)
 	d.step()
 	assert_bool(d.lobby.start_run(0)).is_true()
@@ -126,24 +124,6 @@ func test_un_readying_as_the_party_walks_out_keeps_everyone_ready() -> void:
 	assert_array(town.swing_contacts).is_not_empty()
 	assert_bool(d.lobby.state().level_select_open).is_true()
 	assert_int(b.participation).is_equal(READY)
-
-
-func test_all_ready_needs_someone_seated_and_shows_in_the_state() -> void:
-	assert_bool(d.lobby.all_ready()).is_false()
-	var a := d.join("a")
-	assert_bool(d.lobby.all_ready()).is_false()
-	d.lobby.set_ready(a, true)
-	assert_bool(d.lobby.all_ready()).is_true()
-	assert_bool(d.lobby.state().all_ready).is_true()
-
-
-func test_all_ready_needs_every_seat() -> void:
-	var a := d.join("a")
-	var b := d.join("b")
-	d.lobby.set_ready(a, true)
-	assert_bool(d.lobby.all_ready()).is_false()
-	d.lobby.set_ready(b, true)
-	assert_bool(d.lobby.all_ready()).is_true()
 
 
 ## Readies [param seat] and un-readies it [param times] times, a step after

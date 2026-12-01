@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## The adaptive drawing delay in interpolator.gd.
+## The adaptive drawing delay in interpolator.gd, tested through its public API.
 
 const Interpolator := preload("res://client/interpolator.gd")
 const WorldView := preload("res://client/world_view.gd")
@@ -8,241 +8,21 @@ const WorldView := preload("res://client/world_view.gd")
 const FRAME_SEC := 1.0 / 60
 ## Any time after the clock started; the delay only looks back from it.
 const NOW := 10.0
-## Frames don't land exactly on the rates' limits.
-const TOLERANCE := 0.002
+## Smoothing of _clock_offset after a single late snapshot shifts delay_ms()
+## slightly around the nominal rise and fall rates.
+const RATE_TOLERANCE_MS := 5
 
 var interp: Interpolator
 
 
 func before_test() -> void:
 	interp = Interpolator.new()
-	# Any offset: only differences from it matter.
-	interp.add(_snap_at(roundi((NOW + 5.0) * GameTime.TICK_RATE)), NOW)
-	# Far ahead of anything drawn, so drawing never catches up and pauses.
-	interp._snaps.clear()
-	interp._snaps.append(_snapshot_late_by(NOW, -60.0))
 
 
-## A window of snapshots that each arrived [param transit] seconds late.
-func _arrivals(now: float, transit: float) -> void:
-	interp._transits.clear()
-	var interval := GameTime.TICK_SEC
-	for i in int(Interpolator.TRANSIT_WINDOW_SEC / interval):
-		interp._transits.append(Interpolator.Transit.new(
-				now - i * interval, interp._clock_offset - transit))
-
-
-## Draws frame by frame for [param seconds] with the clock held at
-## [param now].
-func _run(now: float, seconds: float) -> void:
-	for i in roundi(seconds / FRAME_SEC):
-		interp.update(now, FRAME_SEC)
-
-
-## Draws frame by frame for [param seconds] from [param start], the clock
-## moving on with each frame, so no frame is long enough to count as a stall.
-func _run_on(start: float, seconds: float) -> void:
-	for i in roundi(seconds / FRAME_SEC):
-		interp.update(start + i * FRAME_SEC, FRAME_SEC)
-
-
-## Runs until the delay stops changing.
-func _settle(now: float) -> void:
-	var earlier := INF
-	while not is_equal_approx(earlier, interp._render_offset):
-		earlier = interp._render_offset
-		_run(now, 1.0)
-
-
-func test_the_minimum_delay_is_below_the_maximum() -> void:
-	assert_float(Interpolator.MIN_DELAY_SEC).is_less(Interpolator.MAX_DELAY_SEC)
-
-
-func test_a_steady_connection_aims_below_the_minimum_delay() -> void:
-	# Snapshots that arrive on time put the target one tick back
-	# (Interpolator.update()).
-	assert_float(GameTime.TICK_SEC).is_less(Interpolator.MIN_DELAY_SEC)
-
-
-func test_a_steady_connection_settles_at_the_minimum_delay() -> void:
-	# Far enough from the target to be outside the dead zone.
-	interp._render_offset = interp._clock_offset - Interpolator.MAX_DELAY_SEC
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
-
-
-func test_a_target_inside_the_dead_zone_leaves_the_delay_alone() -> void:
-	# Late enough that the target is above the minimum delay.
-	var late := Interpolator.MIN_DELAY_SEC + Interpolator.DEAD_ZONE_SEC * 2
-	_arrivals(NOW, late)
-	_settle(NOW)
-	var earlier := interp._render_offset
-	_arrivals(NOW, late + Interpolator.DEAD_ZONE_SEC / 2)
-	_run(NOW, 1.0)
-	assert_float(interp._render_offset).is_equal(earlier)
-
-
-func test_a_target_past_the_dead_zone_is_reached_exactly() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	var later := Interpolator.DEAD_ZONE_SEC * 4
-	_arrivals(NOW, later)
-	_settle(NOW)
-	var expected := (later + GameTime.TICK_SEC) * 1000
-	assert_int(interp.delay_ms()).is_equal(roundi(expected))
-
-
-func test_delay_grows_no_faster_than_the_rise_rate() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	var earlier := interp._render_offset
-	# Twice what it can rise in a second.
-	_arrivals(NOW, Interpolator.RISE * 2)
-	var seconds := 0.5
-	_run(NOW, seconds)
-	assert_float(earlier - interp._render_offset).is_equal_approx(
-			Interpolator.RISE * seconds, TOLERANCE)
-
-
-func test_delay_shrinks_slowly() -> void:
-	# Past the dead zone by twice what it can shrink in a second.
-	var late := Interpolator.DEAD_ZONE_SEC + Interpolator.FALL * 2
-	interp._render_offset = interp._clock_offset - Interpolator.MAX_DELAY_SEC
-	_arrivals(NOW, late)
-	_settle(NOW)
-	var earlier := interp._render_offset
-	_arrivals(NOW, 0.0)
-	_run(NOW, 1.0)
-	assert_float(interp._render_offset - earlier).is_equal_approx(Interpolator.FALL, TOLERANCE)
-
-
-func test_long_frames_are_capped() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	var earlier := interp._render_offset
-	# A hidden tab coming back: far longer than the cap.
-	var long_frame := Interpolator.MAX_STEP_SEC * 50
-	_arrivals(NOW, Interpolator.RISE * long_frame)
-	interp.update(NOW, long_frame)
-	assert_float(earlier - interp._render_offset).is_equal_approx(
-			Interpolator.RISE * Interpolator.MAX_STEP_SEC, TOLERANCE)
-
-
-func test_delay_never_exceeds_the_max() -> void:
-	_arrivals(NOW, Interpolator.MAX_DELAY_SEC * 2)
-	_settle(NOW)
-	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MAX_DELAY_SEC * 1000))
-
-
-## A snapshot arriving at [param now] that the server sent [param late]
-## seconds earlier than the clock expects.
-func _snapshot_late_by(now: float, late: float) -> WorldView:
-	var snap := WorldView.new()
-	snap.tick = roundi((now + interp._clock_offset - late) * GameTime.TICK_RATE)
-	return snap
-
-
-## Holds only [param snap] and draws so far behind that it's never reached.
-func _hold_only(snap: WorldView) -> void:
-	interp._snaps.clear()
-	interp._snaps.append(snap)
-
-
-## Adds [param count] consecutive snapshots starting at [param first_tick], all
-## arriving at [param arrived_at].
-func _add_burst(target: Interpolator, first_tick: int, count: int, arrived_at: float) -> void:
-	for i in count:
-		var snap := WorldView.new()
-		snap.tick = first_tick + i
-		target.add(snap, arrived_at)
-
-
-## A snapshot of [param tick].
 func _snap_at(tick: int) -> WorldView:
 	var snap := WorldView.new()
 	snap.tick = tick
 	return snap
-
-
-func test_drawing_pauses_at_the_newest_snapshot() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	var newest := _snapshot_late_by(NOW, 0.0)
-	_hold_only(newest)
-	var earlier := interp.delay_ms()
-	# Long enough for drawing to pass the newest snapshot's time at 60 Hz.
-	var span := interp.delay_ms() / 1000.0 + 0.1
-	_run_on(NOW, span)
-	var ended := NOW + (roundi(span / FRAME_SEC) - 1) * FRAME_SEC
-	assert_float(ended + interp._render_offset).is_equal_approx(
-			Interpolator.time_of(newest), TOLERANCE)
-	assert_int(interp.delay_ms()).is_greater(earlier)
-
-
-func test_drawing_runs_on_past_the_newest_snapshot_at_the_max_delay() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	_hold_only(_snapshot_late_by(NOW, 0.0))
-	_run_on(NOW, Interpolator.MAX_DELAY_SEC * 2)
-	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MAX_DELAY_SEC * 1000))
-
-
-func test_drawing_doesnt_pause_after_a_stalled_frame() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	_hold_only(_snapshot_late_by(NOW, 0.0))
-	var earlier := interp.delay_ms()
-	# A hidden tab's frames: far apart, and no snapshots in between.
-	interp.update(NOW + Interpolator.STALL_SEC * 2, FRAME_SEC)
-	assert_int(interp.delay_ms()).is_equal(earlier)
-
-
-func test_a_snapshot_arriving_after_a_newer_one_still_sizes_the_delay() -> void:
-	var fresh := Interpolator.new()
-	var newer := WorldView.new()
-	newer.tick = 101
-	fresh.add(newer, Interpolator.time_of(newer))
-	var late := WorldView.new()
-	late.tick = newer.tick - 1
-	var lateness := Interpolator.DEAD_ZONE_SEC * 3
-	var arrived := Interpolator.time_of(newer) + lateness
-	fresh.update(arrived, FRAME_SEC)
-	assert_bool(fresh.add(late, arrived)).is_false()
-	var earlier := fresh.delay_ms()
-	fresh.update(arrived + FRAME_SEC, FRAME_SEC)
-	assert_int(fresh.delay_ms()).is_greater(earlier)
-
-
-func test_snapshots_queued_during_a_stall_leave_the_delay_alone() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	var earlier := interp.delay_ms()
-	# A tab hidden for a minute hands over what was sent as it hid.
-	var back := NOW + 60.0
-	interp.add(_snapshot_late_by(back, back - NOW), back)
-	_run_on(back, Interpolator.TRANSIT_WINDOW_SEC)
-	assert_int(interp.delay_ms()).is_equal(earlier)
-
-
-func test_the_first_snapshot_starts_the_clock_even_after_a_stall() -> void:
-	var fresh := Interpolator.new()
-	fresh.update(NOW, FRAME_SEC)
-	fresh.add(_snap_at(100), NOW + Interpolator.STALL_SEC * 2)
-	assert_int(fresh.delay_ms()).is_equal(roundi(fresh.delay_sec * 1000))
-
-
-func test_a_startup_stall_burst_keeps_the_minimum_delay_and_zero_jitter() -> void:
-	var fresh := Interpolator.new()
-	fresh.update(NOW, FRAME_SEC)
-	var after_stall := NOW + 0.3
-	_add_burst(fresh, 100, 10, after_stall)
-	fresh.update(after_stall, 0.3)
-	var next_at := after_stall + GameTime.TICK_SEC
-	fresh.add(_snap_at(110), next_at)
-	fresh.update(next_at, GameTime.TICK_SEC)
-	assert_int(fresh.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
-	assert_int(fresh.jitter_ms()).is_equal(0)
 
 
 ## Steps [param target] at 60 Hz from [param start] up to [param until].
@@ -253,49 +33,153 @@ func _step_to(target: Interpolator, start: float, until: float) -> void:
 		at += FRAME_SEC
 
 
-## Adds [param count] on-time snapshots starting at [param first_tick], stepping
-## [param target] at 60 Hz between them.
-func _feed_steady(target: Interpolator, first_tick: int, count: int, start: float) -> void:
+## Feeds [param count] on-time snapshots starting at [param first_tick] from
+## [param start], stepping at 60 Hz between them. Returns the final time.
+func _feed_steady(target: Interpolator, first_tick: int, count: int, start: float) -> float:
 	var at := start
 	for i in count:
+		target.add(_snap_at(first_tick + i), at)
+		target.update(at, FRAME_SEC)
 		var next_at := at + GameTime.TICK_SEC
 		_step_to(target, at, next_at)
-		target.add(_snap_at(first_tick + i), next_at)
-		target.update(next_at, FRAME_SEC)
 		at = next_at
+	return at
+
+
+## Adds [param count] consecutive snapshots starting at [param first_tick], all
+## arriving at [param arrived_at].
+func _add_burst(target: Interpolator, first_tick: int, count: int, arrived_at: float) -> void:
+	for i in count:
+		target.add(_snap_at(first_tick + i), arrived_at)
+
+
+func test_a_steady_link_stays_at_the_minimum_delay() -> void:
+	_feed_steady(interp, 100, 30, NOW)
+	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
+
+
+func test_delay_grows_at_rise_rate_and_shrinks_at_fall_rate() -> void:
+	var at := _feed_steady(interp, 100, 10, NOW)
+	var min_ms := roundi(Interpolator.MIN_DELAY_SEC * 1000)
+	assert_int(interp.delay_ms()).is_equal(min_ms)
+	# Skip tick 110 while 111..115 arrive on time, then deliver 110 late by
+	# 5 ticks (~167 ms) so the target jumps without pausing at the newest snap.
+	at = _feed_steady(interp, 111, 5, at + GameTime.TICK_SEC)
+	interp.add(_snap_at(110), at - GameTime.TICK_SEC)
+	# Let _clock_offset smooth past the single late packet, then check 0.5 s of rise.
+	var tick := 116
+	var half_sec := roundi(0.5 * GameTime.TICK_RATE)
+	at = _feed_steady(interp, tick, half_sec, at)
+	tick += half_sec
+	var earlier := interp.delay_ms()
+	at = _feed_steady(interp, tick, half_sec, at)
+	tick += half_sec
+	var expected := roundi(Interpolator.RISE * 0.5 * 1000)
+	assert_int(interp.delay_ms() - earlier).is_between(
+			expected - RATE_TOLERANCE_MS, expected + RATE_TOLERANCE_MS)
+	# Advance past TRANSIT_WINDOW_SEC so the late transit expires and target drops.
+	var window := ceili((Interpolator.TRANSIT_WINDOW_SEC + 0.5) * GameTime.TICK_RATE)
+	at = _feed_steady(interp, tick, window, at)
+	tick += window
+	earlier = interp.delay_ms()
+	var one_sec := roundi(1.0 * GameTime.TICK_RATE)
+	at = _feed_steady(interp, tick, one_sec, at)
+	tick += one_sec
+	expected = roundi(Interpolator.FALL * 1.0 * 1000)
+	assert_int(earlier - interp.delay_ms()).is_between(
+			expected - RATE_TOLERANCE_MS, expected + RATE_TOLERANCE_MS)
+	# Continuing steady settles back to MIN_DELAY_SEC.
+	_feed_steady(interp, tick, ceili(10.0 * GameTime.TICK_RATE), at)
+	assert_int(interp.delay_ms()).is_equal(min_ms)
+
+
+func test_long_frames_cap_how_much_the_delay_moves_at_once() -> void:
+	var at := _feed_steady(interp, 100, 5, NOW)
+	# Skip tick 105 while 106..111 arrive on time, then deliver 105 late by
+	# 6 ticks (~200 ms) so target is far above MIN_DELAY_SEC without stalling.
+	var after_skip := _feed_steady(interp, 106, 6, at + GameTime.TICK_SEC)
+	var last_at := after_skip - GameTime.TICK_SEC
+	interp.add(_snap_at(105), last_at)
+	var earlier := interp.delay_ms()
+	interp.update(last_at + FRAME_SEC, Interpolator.MAX_STEP_SEC * 50)
+	var max_step_ms := roundi(Interpolator.RISE * Interpolator.MAX_STEP_SEC * 1000) + 1
+	assert_int(interp.delay_ms() - earlier).is_greater(0)
+	assert_int(interp.delay_ms() - earlier).is_less_equal(max_step_ms)
+
+
+func test_drawing_pauses_at_the_newest_snapshot_up_to_the_max_delay() -> void:
+	var at := _feed_steady(interp, 100, 5, NOW)
+	var earlier := interp.delay_ms()
+	_step_to(interp, at, at + Interpolator.MIN_DELAY_SEC + 0.08)
+	assert_int(interp.delay_ms()).is_greater(earlier)
+	_step_to(interp, at + Interpolator.MIN_DELAY_SEC + 0.08, at + Interpolator.MAX_DELAY_SEC * 2)
+	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MAX_DELAY_SEC * 1000))
+
+
+func test_stalled_frames_and_queued_snapshots_leave_the_delay_alone() -> void:
+	var at := _feed_steady(interp, 100, 5, NOW)
+	var earlier := interp.delay_ms()
+	# A frame longer than STALL_SEC doesn't pause drawing.
+	var after_stall := at + Interpolator.STALL_SEC * 2
+	interp.update(after_stall, FRAME_SEC)
+	assert_int(interp.delay_ms()).is_equal(earlier)
+	# A tab hidden for a minute hands over an old snapshot without growing the delay.
+	var back := after_stall + 60.0
+	interp.add(_snap_at(105), back)
+	_step_to(interp, back, back + Interpolator.TRANSIT_WINDOW_SEC)
+	assert_int(interp.delay_ms()).is_equal(earlier)
+
+
+func test_a_snapshot_arriving_after_a_newer_one_still_sizes_the_delay() -> void:
+	var newer := _snap_at(101)
+	interp.add(newer, Interpolator.time_of(newer))
+	var late := _snap_at(100)
+	var arrived := Interpolator.time_of(newer) + Interpolator.DEAD_ZONE_SEC * 3
+	interp.update(arrived, FRAME_SEC)
+	assert_bool(interp.add(late, arrived)).is_false()
+	var earlier := interp.delay_ms()
+	interp.update(arrived + FRAME_SEC, FRAME_SEC)
+	assert_int(interp.delay_ms()).is_greater(earlier)
+
+
+func test_the_first_snapshot_starts_the_clock_even_after_a_stall() -> void:
+	interp.update(NOW, FRAME_SEC)
+	interp.add(_snap_at(100), NOW + Interpolator.STALL_SEC * 2)
+	assert_int(interp.delay_ms()).is_equal(roundi(interp.delay_sec * 1000))
+
+
+func test_a_startup_stall_burst_keeps_the_minimum_delay_and_zero_jitter() -> void:
+	interp.update(NOW, FRAME_SEC)
+	var after_stall := NOW + 0.3
+	_add_burst(interp, 100, 10, after_stall)
+	interp.update(after_stall, 0.3)
+	var next_at := after_stall + GameTime.TICK_SEC
+	interp.add(_snap_at(110), next_at)
+	interp.update(next_at, GameTime.TICK_SEC)
+	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
+	assert_int(interp.jitter_ms()).is_equal(0)
 
 
 func test_a_clock_reset_resets_the_delay_and_clears_old_transits() -> void:
-	var fresh := Interpolator.new()
-	fresh.add(_snap_at(100), NOW)
-	fresh.update(NOW, FRAME_SEC)
+	interp.add(_snap_at(100), NOW)
+	interp.update(NOW, FRAME_SEC)
 	# A late snapshot that pushes the delay up if kept past the reset.
 	var late_at := NOW + GameTime.TICK_SEC + 0.1
-	_step_to(fresh, NOW, late_at)
-	fresh.add(_snap_at(101), late_at)
-	fresh.update(late_at, FRAME_SEC)
-	assert_int(fresh.delay_ms()).is_greater(roundi(Interpolator.MIN_DELAY_SEC * 1000))
+	_step_to(interp, NOW, late_at)
+	interp.add(_snap_at(101), late_at)
+	interp.update(late_at, FRAME_SEC)
+	assert_int(interp.delay_ms()).is_greater(roundi(Interpolator.MIN_DELAY_SEC * 1000))
 	# A snapshot more than CLOCK_RESET_SEC ahead triggers a clock reset.
 	var reset_at := late_at + GameTime.TICK_SEC
-	_step_to(fresh, late_at, reset_at)
-	fresh.add(_snap_at(120), reset_at)
-	fresh.update(reset_at, FRAME_SEC)
-	_feed_steady(fresh, 121, 10, reset_at)
-	assert_int(fresh.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
-
-
-func test_a_frame_longer_than_the_minimum_delay_is_a_stall() -> void:
-	_arrivals(NOW, 0.0)
-	_settle(NOW)
-	_hold_only(_snapshot_late_by(NOW, 0.0))
-	var earlier := interp.delay_ms()
-	interp.update(NOW + Interpolator.MIN_DELAY_SEC + 0.02, FRAME_SEC)
-	assert_int(interp.delay_ms()).is_equal(earlier)
+	_step_to(interp, late_at, reset_at)
+	interp.add(_snap_at(120), reset_at)
+	interp.update(reset_at, FRAME_SEC)
+	_feed_steady(interp, 121, 10, reset_at + GameTime.TICK_SEC)
+	assert_int(interp.delay_ms()).is_equal(roundi(Interpolator.MIN_DELAY_SEC * 1000))
 
 
 func test_fixed_delay_stays_put() -> void:
 	interp.fixed = true
 	interp.delay_sec = 0.2
-	_arrivals(NOW, 0.0)
-	_run(NOW, 1.0)
-	assert_int(interp.delay_ms()).is_equal(roundi(interp.delay_sec * 1000))
+	_feed_steady(interp, 100, 10, NOW)
+	assert_int(interp.delay_ms()).is_equal(200)

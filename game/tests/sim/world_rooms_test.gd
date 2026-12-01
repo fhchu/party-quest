@@ -23,56 +23,37 @@ func test_a_room_clears_when_its_condition_is_met_and_stays_cleared() -> void:
 	assert_bool(world.room.cleared).is_true()
 
 
-func test_entering_a_room_places_its_units_and_drops_shots_in_flight() -> void:
+func test_entering_a_room_places_units_and_resets_transient_combat_state() -> void:
 	world.projectiles.append(Projectile.new())
-	var den := DataRecords.new_room(true)
-	WorldSimulator.enter_room(world, den)
-	# new_room(true)'s one enemy.
-	assert_int(world.units.size()).is_equal(1)
-	assert_array(world.projectiles).is_empty()
-
-
-func test_entering_a_room_cancels_a_swing_and_what_it_hits_with() -> void:
+	# Hurt first: lose_health() stops actions, so the swing must start after it.
+	assert_bool(_player().lose_health(1)).is_true()
+	assert_bool(_player().lose_health(1)).is_false()
 	_press()
 	WorldSimulator.step(world)
 	assert_bool(_is_swinging()).is_true()
-	WorldSimulator.enter_room(world, DataRecords.new_room(false))
-	assert_bool(_is_swinging()).is_false()
-	assert_array(world.hit_areas).is_empty()
-
-
-func test_entering_a_room_ends_a_push() -> void:
+	assert_array(world.hit_areas).is_not_empty()
 	_player().push(Vector2(10, 0), 3)
 	assert_bool(_player().is_pushed()).is_true()
-	WorldSimulator.enter_room(world, DataRecords.new_room(false))
-	assert_bool(_player().is_pushed()).is_false()
-
-
-func test_entering_a_room_ends_invulnerability() -> void:
-	assert_bool(_player().lose_health(1)).is_true()
-	assert_bool(_player().lose_health(1)).is_false()
-	WorldSimulator.enter_room(world, DataRecords.new_room(false))
-	assert_bool(_player().lose_health(1)).is_true()
-
-
-func test_entering_a_room_tells_clients_the_layout_is_new() -> void:
-	var earlier := WorldSnapshot.of(world).layout_number
 	WorldSimulator.enter_room(world, DataRecords.new_room(true))
-	assert_int(WorldSnapshot.of(world).layout_number).is_not_equal(earlier)
+	# new_room(true)'s one enemy.
+	assert_int(world.units.size()).is_equal(1)
+	assert_array(world.projectiles).is_empty()
+	assert_bool(_is_swinging()).is_false()
+	assert_array(world.hit_areas).is_empty()
+	assert_bool(_player().is_pushed()).is_false()
+	assert_bool(_player().lose_health(1)).is_true()
 
 
-func test_entering_a_room_tells_clients_its_graphics_seed() -> void:
+func test_entering_a_room_updates_layout_and_graphics_seed_without_touching_rng() -> void:
 	# Fixed, so two rooms' seeds can't happen to match.
 	seed(1)
 	WorldSimulator.enter_room(world, DataRecords.new_room(true))
-	var earlier := WorldSnapshot.of(world).graphics_seed
-	WorldSimulator.enter_room(world, DataRecords.new_room(true))
-	assert_int(WorldSnapshot.of(world).graphics_seed).is_not_equal(earlier)
-
-
-func test_a_rooms_graphics_seed_leaves_the_worlds_random_choices_alone() -> void:
+	var earlier_layout := WorldSnapshot.of(world).layout_number
+	var earlier_seed := WorldSnapshot.of(world).graphics_seed
 	var rng_state := world.rng.state
 	WorldSimulator.enter_room(world, DataRecords.new_room(true))
+	assert_int(WorldSnapshot.of(world).layout_number).is_not_equal(earlier_layout)
+	assert_int(WorldSnapshot.of(world).graphics_seed).is_not_equal(earlier_seed)
 	assert_int(world.rng.state).is_equal(rng_state)
 
 

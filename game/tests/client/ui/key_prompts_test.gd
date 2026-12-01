@@ -35,21 +35,6 @@ func _key_places() -> Array:
 	return places
 
 
-func test_each_slots_key_is_captioned_with_its_items_name() -> void:
-	_prompts.show_prompts(false, true, _item("Blade"), _item("Buckler"))
-	assert_array([_caption(1), _caption(2)]).is_equal(["Blade", "Buckler"])
-	_prompts.show_prompts(false, true, _item("Buckler"), _item("Blade"))
-	assert_array([_caption(1), _caption(2)]).is_equal(["Buckler", "Blade"])
-
-
-func test_an_empty_slots_key_shows_without_a_caption() -> void:
-	_prompts.show_prompts(false, true, _item("Blade"), _item("Buckler"))
-	_prompts.show_prompts(false, true, null, null)
-	assert_array([_caption(1), _caption(2)]).is_equal(["", ""])
-	assert_bool(_keys_shown(^"%Slot1")).is_true()
-	assert_bool(_keys_shown(^"%Slot2")).is_true()
-
-
 ## Whether the keys at [param path] show: they turn transparent rather than
 ## hide, so they keep their places.
 func _keys_shown(path: NodePath) -> bool:
@@ -57,16 +42,33 @@ func _keys_shown(path: NodePath) -> bool:
 	return keys.is_visible_in_tree() and not is_zero_approx(keys.modulate.a)
 
 
-func test_the_keys_keep_their_places_whatever_item_the_slots_hold() -> void:
+func test_slot_captions_follow_items_and_clear_when_empty() -> void:
+	_prompts.show_prompts(false, true, _item("Blade"), _item("Buckler"))
+	assert_array([_caption(1), _caption(2)]).is_equal(["Blade", "Buckler"])
+	_prompts.show_prompts(false, true, _item("Buckler"), _item("Blade"))
+	assert_array([_caption(1), _caption(2)]).is_equal(["Buckler", "Blade"])
+	_prompts.show_prompts(false, true, null, null)
+	assert_array([_caption(1), _caption(2)]).is_equal(["", ""])
+	assert_bool(_keys_shown(^"%Slot1")).is_true()
+	assert_bool(_keys_shown(^"%Slot2")).is_true()
+
+
+func test_keys_keep_their_places_as_captions_and_visibility_change() -> void:
 	# Names of one width would leave nothing that could move the keys.
 	assert_int(_caption_widths().size()).is_greater(1)
 	_prompts.show_prompts(true, true, null, null)
-	var empty := await _key_places()
+	var base := await _key_places()
 	for look in ClientLoader.item_looks:
 		var held := _item(look.display_name)
 		_prompts.show_prompts(true, true, held, held)
 		assert_array(await _key_places()) \
-				.override_failure_message("moved for " + look.display_name).is_equal(empty)
+				.override_failure_message("moved for " + look.display_name).is_equal(base)
+	_prompts.show_prompts(true, false, null, null)
+	assert_bool(_keys_shown(^"%Slot1")).is_false()
+	assert_array(await _key_places()).is_equal(base)
+	_prompts.show_prompts(false, true, null, null)
+	assert_bool(_keys_shown(^"%Move")).is_false()
+	assert_array(await _key_places()).is_equal(base)
 
 
 ## Each width the data's item names have in a caption.
@@ -78,20 +80,3 @@ func _caption_widths() -> Dictionary:
 		out[font.get_string_size(look.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				caption.get_theme_font_size(&"font_size")).x] = true
 	return out
-
-
-func test_the_move_keys_keep_their_place_when_the_slot_keys_go() -> void:
-	_prompts.show_prompts(true, true, null, null)
-	var with_slot_keys := await _key_places()
-	_prompts.show_prompts(true, false, null, null)
-	var slot_1: Control = _prompts.get_node("%Slot1")
-	assert_float(slot_1.modulate.a).is_zero()
-	assert_array(await _key_places()).is_equal(with_slot_keys)
-
-
-func test_the_slot_keys_keep_their_places_when_the_move_keys_go() -> void:
-	_prompts.show_prompts(true, true, null, null)
-	var with_move_keys := await _key_places()
-	_prompts.show_prompts(false, true, null, null)
-	assert_float((_prompts.get_node("%Move") as Control).modulate.a).is_zero()
-	assert_array(await _key_places()).is_equal(with_move_keys)

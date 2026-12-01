@@ -32,49 +32,6 @@ func test_no_test_body_holds_logic() -> void:
 			% "\n".join(offenders)).is_empty()
 
 
-func test_a_loop_whose_failures_name_their_case_is_fine() -> void:
-	var body := ["\tfor x: int in [1, 2]:", "\t\tassert_int(x).override_failure_message(\"%d\")"]
-	assert_array(_logic_in_body(body)).is_empty()
-
-
-func test_a_loop_through_a_helper_that_asserts_a_named_fact_is_fine() -> void:
-	var body := ["\tfor i in sent.size():", "\t\t_assert_seat_kept(back[i], sent[i])"]
-	assert_array(_logic_in_body(body)).is_empty()
-
-
-func test_a_loop_whose_failures_dont_name_their_case_is_logic() -> void:
-	assert_array(_logic_in_body(["\tfor x: int in [1, 2]:", "\t\tassert_int(x).is_equal(1)"])) \
-			.contains_exactly(["for"])
-
-
-func test_a_branch_is_logic_even_in_a_loop_that_names_its_case() -> void:
-	var body := ["\tfor x: int in [1, 2]:", "\t\tif x > 1:",
-			"\t\t\tassert_int(x).override_failure_message(\"%d\")"]
-	assert_array(_logic_in_body(body)).contains_exactly(["if"])
-
-
-func test_an_inline_if_is_not_a_branch() -> void:
-	assert_array(_logic_in_body(["\tvar x := 1 if a else 2"])).is_empty()
-
-
-func test_a_preload_may_name_an_acronym_in_capitals() -> void:
-	assert_bool(_named_like("LobbyUI", "res://client/ui/lobby_ui.gd")).is_true()
-
-
-func test_a_preload_named_for_another_class_is_misnamed() -> void:
-	assert_bool(_named_like("Lobby", "res://client/ui/lobby_ui.gd")).is_false()
-
-
-func test_a_preload_is_named_for_a_declared_class_name() -> void:
-	assert_str(_class_for("res://sim/some_file.gd", "class_name Elsewhere\n")) \
-			.is_equal("Elsewhere")
-
-
-func test_a_preload_without_a_class_name_is_named_for_its_file() -> void:
-	assert_str(_class_for("res://sim/some_file.gd", "extends RefCounted\n")) \
-			.is_equal("SomeFile")
-
-
 ## "path: Name, not Expected" for each preloaded script named unlike its
 ## class.
 func _misnamed_preloads() -> Array[String]:

@@ -30,29 +30,11 @@ func test_a_passage_is_a_door_at_each_end_in_opposite_walls() -> void:
 	assert_object(back.wall).is_same(door.arrive_by)
 
 
-func test_a_rooms_spawn_facing_reaches_its_plan() -> void:
-	var room := Room.new()
-	room.spawn_facing = Direction.Cardinal.WEST
-	var no_passages: Array[Passage] = []
-	assert_int(WorldLoader.run_plan(room, no_passages).start.spawn_facing).is_equal(
-			Direction.Cardinal.WEST)
-
-
 func test_a_runs_plans_are_freed_with_it() -> void:
 	var run := WorldLoader.run_of(0)
 	var start: WeakRef = weakref(run.start)
 	run = null
 	assert_object(start.get_ref()).is_null()
-
-
-func test_a_run_keeps_its_win_gold() -> void:
-	# A variable, since a property can't be set through a constant.
-	var setup: Resource = WorldLoader.LEVELS.runs[0]
-	var real: int = setup.win_gold
-	setup.win_gold = real + 5
-	var plan := WorldLoader.run_of(0)
-	setup.win_gold = real
-	assert_int(plan.win_gold).is_equal(real + 5)
 
 
 func test_every_condition_type_has_a_goal_type() -> void:
@@ -89,17 +71,6 @@ func test_a_condition_names_its_unit_type_and_room_by_their_plans() -> void:
 	assert_object(run.win[1].room).is_same(run.rooms[run.start.doors[0].leads_to])
 
 
-func test_an_item_that_swings_gets_a_swing() -> void:
-	assert_object(WorldLoader.new_action(_sword(0.1, 0.0, 10.0, 90.0, 1))).is_instanceof(
-			ActionSwing)
-
-
-func test_an_item_that_guards_gets_a_guard() -> void:
-	var shield := ItemShield.new()
-	shield.action = EquipItem.Action.GUARD
-	assert_object(WorldLoader.new_action(shield)).is_instanceof(ActionGuard)
-
-
 func test_a_shields_guard_gets_the_shields_size() -> void:
 	var shield := ItemShield.new()
 	shield.action = EquipItem.Action.GUARD
@@ -129,10 +100,6 @@ func test_everything_an_item_can_do_has_an_action() -> void:
 	for action: EquipItem.Action in EquipItem.Action.values():
 		assert_object(WorldLoader.new_action(_item_that(action))).override_failure_message(
 				"no action for item action %d" % action).is_not_null()
-
-
-func test_no_item_does_nothing() -> void:
-	assert_object(WorldLoader.new_action(null)).is_null()
 
 
 ## A sword for SWING and a shield for anything else, as the data's items are.

@@ -21,18 +21,11 @@ func after_test() -> void:
 	ClientLoader.level_count = ClientLoader.LEVELS.runs.size()
 
 
-func test_it_shows_a_numbered_square_per_level() -> void:
+func test_shows_numbered_squares_cursor_and_hides_when_shut() -> void:
 	assert_array(_square_numbers()).is_equal(["1", "2", "3"])
-
-
-func test_the_cursor_shows_only_at_its_level() -> void:
 	_overlay.show_level_select(true, 1)
-	assert_array(_levels_showing_the_cursor()).is_equal([1])
-
-
-func test_it_hides_when_shut() -> void:
-	_overlay.show_level_select(true, 0)
 	assert_bool(_overlay.visible).is_true()
+	assert_array(_levels_showing_the_cursor()).is_equal([1])
 	_overlay.show_level_select(false, 0)
 	assert_bool(_overlay.visible).is_false()
 

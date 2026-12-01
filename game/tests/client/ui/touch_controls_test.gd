@@ -93,14 +93,9 @@ func _far_right() -> float:
 	return _screen.size.x - _joystick().joystick_size
 
 
-func test_a_square_icon_of_any_size_scales_to_the_icon_size() -> void:
+func test_icon_scale_fits_longer_side_to_icon_size() -> void:
 	assert_float(16.0 * ItemButton.icon_scale(Vector2(16, 16))).is_equal_approx(
 			ItemButton.ICON_SIZE, 0.001)
-	assert_float(32.0 * ItemButton.icon_scale(Vector2(32, 32))).is_equal_approx(
-			ItemButton.ICON_SIZE, 0.001)
-
-
-func test_an_icon_keeps_its_shape_with_the_longer_side_fitting() -> void:
 	var scale := ItemButton.icon_scale(Vector2(32.0, 16.0))
 	assert_float(32.0 * scale).is_equal_approx(ItemButton.ICON_SIZE, 0.001)
 	assert_float(16.0 * scale).is_equal_approx(ItemButton.ICON_SIZE / 2, 0.001)
@@ -126,11 +121,16 @@ func test_the_base_follows_the_thumb_out_of_the_move_area() -> void:
 	assert_bool(Input.is_action_pressed(&"move_left")).is_true()
 
 
-func test_a_touch_on_slot_1s_button_presses_use_item_1_until_lifted() -> void:
+func test_touching_each_slot_button_holds_its_action_until_lifted() -> void:
 	await _touch_at(_slot_1_center())
 	assert_bool(Input.is_action_pressed(&"use_item_1")).is_true()
 	await _touch_at(_slot_1_center(), false)
 	assert_bool(Input.is_action_pressed(&"use_item_1")).is_false()
+	await _touch_at(_slot_2_center())
+	assert_bool(Input.is_action_pressed(&"use_item_2")).is_true()
+	assert_bool(Input.is_action_pressed(&"use_item_1")).is_false()
+	await _touch_at(_slot_2_center(), false)
+	assert_bool(Input.is_action_pressed(&"use_item_2")).is_false()
 
 
 func test_a_touch_in_the_slot_1_buttons_corner_outside_its_circle_misses() -> void:
@@ -143,52 +143,21 @@ func test_a_touch_in_the_slot_1_buttons_corner_outside_its_circle_misses() -> vo
 	assert_bool(Input.is_action_pressed(&"use_item_1")).is_false()
 
 
-func test_a_touch_on_slot_2s_button_presses_use_item_2_until_lifted() -> void:
-	await _touch_at(_slot_2_center())
-	assert_bool(Input.is_action_pressed(&"use_item_2")).is_true()
-	assert_bool(Input.is_action_pressed(&"use_item_1")).is_false()
-	await _touch_at(_slot_2_center(), false)
-	assert_bool(Input.is_action_pressed(&"use_item_2")).is_false()
-
-
-func test_the_item_buttons_circles_dont_overlap() -> void:
+func test_the_item_buttons_circles_dont_overlap_and_keep_their_places() -> void:
 	var slot_1 := _button_rect("%Slot1Button")
 	var slot_2 := _button_rect("%Slot2Button")
 	var radii := (slot_1.size.x + slot_2.size.x) / 2.0
 	assert_float(slot_1.get_center().distance_to(slot_2.get_center())).is_greater(radii)
-
-
-func test_the_buttons_keep_their_places_whatever_the_slots_hold() -> void:
-	var slot_1 := _button_rect("%Slot1Button")
-	var slot_2 := _button_rect("%Slot2Button")
 	_controls().show_buttons(true, null, null, false)
 	assert_object(_button_rect("%Slot1Button")).is_equal(slot_1)
 	assert_object(_button_rect("%Slot2Button")).is_equal(slot_2)
 
 
-func test_over_the_level_select_only_back_shows_and_the_joystick_is_off() -> void:
+func test_level_select_swaps_item_buttons_and_joystick_for_back() -> void:
+	assert_bool((_controls().get_node("%BackButton") as Node2D).visible).is_false()
+	assert_bool(_joystick().visible).is_true()
 	_controls().show_buttons(true, null, null, true)
 	assert_bool((_controls().get_node("%Slot1Button") as Control).visible).is_false()
 	assert_bool((_controls().get_node("%Slot2Button") as Control).visible).is_false()
 	assert_bool((_controls().get_node("%BackButton") as Node2D).visible).is_true()
 	assert_bool(_joystick().visible).is_false()
-
-
-func test_off_the_level_select_back_hides_and_the_joystick_is_on() -> void:
-	assert_bool((_controls().get_node("%BackButton") as Node2D).visible).is_false()
-	assert_bool(_joystick().visible).is_true()
-
-
-func test_back_sits_its_margin_from_the_left_and_above_its_floor() -> void:
-	# Above the screen's bottom, so the floor and not the screen bounds it.
-	_controls().set_back_floor(200.0)
-	# BACK_MARGIN, a tuning value, in from the left and up from the floor.
-	var margin := TouchControls.BACK_MARGIN
-	assert_vector(_back_bottom_left()).is_equal_approx(
-			Vector2(margin.x, 200.0 - margin.y), Vector2.ONE)
-
-
-func _back_bottom_left() -> Vector2:
-	var back := _controls().get_node("%BackButton") as TouchScreenButton
-	var half := (back.shape as RectangleShape2D).size / 2.0
-	return Vector2(back.position.x - half.x, back.position.y + half.y)

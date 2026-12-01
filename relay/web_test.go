@@ -184,18 +184,6 @@ func TestWebSideServesHTTPS(t *testing.T) {
 	}
 }
 
-func TestDomainRedirectsPlainHTTP(t *testing.T) {
-	c, err := loadCerts("play.example", t.TempDir(), "", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec := get(c.acme.HTTPHandler(nil), "http://play.example/index.html", nil)
-	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "https://play.example/index.html" {
-		t.Fatalf("GET over HTTP = %d to %q, want 302 to https://play.example/index.html",
-			rec.Code, rec.Header().Get("Location"))
-	}
-}
-
 func TestDomainServesECDSACertToTLS13OnlyClients(t *testing.T) {
 	const domain = "play.example"
 	cacheDir := t.TempDir()

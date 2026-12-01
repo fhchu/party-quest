@@ -23,17 +23,24 @@ func after_test() -> void:
 	WorldLoader.levels = WorldLoader.LEVELS
 
 
-func test_hello_gets_a_player() -> void:
+func test_welcome_delivers_lobby_state_snapshots_and_run_timer() -> void:
 	var a := _d.join("a")
-	var b := _d.join("b")
-	assert_bool(await _d.until(func() -> bool: return a.player_id and b.player_id)).is_true()
-	assert_array([a.player_id, b.player_id]).contains_exactly_in_any_order([1, 2])
-
-
-func test_snapshots_follow_the_welcome() -> void:
-	var a := _d.join("a")
+	assert_bool(await _d.until(func() -> bool: return a.player_id != 0 and a.lobby != null)) \
+			.is_true()
+	assert_int(a.lobby.phase).is_equal(LobbyState.Phase.TOWN)
+	assert_int(a.lobby.seats.size()).is_equal(1)
+	assert_int(a.lobby.seats[0].id).is_equal(a.player_id)
 	assert_bool(await _d.until(func() -> bool: return a.snapshots.size() >= 3)).is_true()
 	assert_int(a.snapshots.back().players[0].id).is_equal(a.player_id)
+	var b := _d.join("b")
+	var both_in := func() -> bool: return b.lobby != null and a.lobby.seats.size() == 2
+	assert_bool(await _d.until(both_in)).is_true()
+	assert_array([a.player_id, b.player_id]).contains_exactly_in_any_order([1, 2])
+	_d.start_run()
+	var started := func() -> bool: return b.lobby.phase == LobbyState.Phase.RUN
+	assert_bool(await _d.until(started)).is_true()
+	var timed := func() -> bool: return b.snapshots.back().run_ticks_left > 0
+	assert_bool(await _d.until(timed)).is_true()
 
 
 func test_input_moves_the_player() -> void:
@@ -97,18 +104,6 @@ func test_away_stops_snapshots_until_back() -> void:
 	assert_bool(await _d.until(func() -> bool: return not a.snapshots.is_empty())).is_true()
 
 
-func test_input_makes_a_seat_active_and_silence_makes_it_silent() -> void:
-	var a := _d.join("s")
-	assert_bool(await _d.until(func() -> bool: return a.player_id != 0)).is_true()
-	var seat: Seat = _d.server.lobby.seat_of_session("s")
-	assert_int(seat.connection).is_equal(Seat.Connection.SILENT)
-	a.net.send_input(Vector2.ZERO, PackedInt32Array(), 0)
-	assert_bool(await _d.until(
-			func() -> bool: return seat.connection == Seat.Connection.ACTIVE)).is_true()
-	assert_bool(await _d.until(
-			func() -> bool: return seat.connection == Seat.Connection.SILENT)).is_true()
-
-
 func test_a_chosen_level_reaches_the_lobby() -> void:
 	# Two levels of their own, told apart by their turret counts; a new
 	# lobby, so its level select knows them.
@@ -157,14 +152,6 @@ func _open_level_select(a: ServerDriver.TestClient, session: String) -> void:
 			func() -> bool: return lobby.state().level_select_open)).is_true()
 
 
-func test_leaving_town_frees_the_seat() -> void:
-	var a := _d.join("s")
-	assert_bool(await _d.until(func() -> bool: return a.player_id != 0)).is_true()
-	_d.leave(a)
-	var freed := func() -> bool: return _d.server.lobby.seat_of_session("s") == null
-	assert_bool(await _d.until(freed)).is_true()
-
-
 func test_old_tab_is_ignored_after_being_replaced() -> void:
 	var a := _d.join("s")
 	assert_bool(await _d.until(func() -> bool: return a.player_id != 0)).is_true()
@@ -195,33 +182,6 @@ func test_other_build_is_rejected() -> void:
 	assert_int(a.reject_reason).is_equal(Protocol.RejectReason.VERSION)
 	assert_int(a.player_id).is_zero()
 	assert_object(_d.server.lobby.seat_of_session("a")).is_null()
-
-
-func test_lobby_state_follows_the_welcome() -> void:
-	var a := _d.join("a")
-	assert_bool(await _d.until(func() -> bool: return a.lobby != null)).is_true()
-	assert_int(a.lobby.phase).is_equal(LobbyState.Phase.TOWN)
-	assert_int(a.lobby.seats.size()).is_equal(1)
-	assert_int(a.lobby.seats[0].id).is_equal(a.player_id)
-
-
-func test_others_see_a_newcomer() -> void:
-	var a := _d.join("a")
-	assert_bool(await _d.until(func() -> bool: return a.lobby != null)).is_true()
-	_d.join("b")
-	assert_bool(await _d.until(func() -> bool: return a.lobby.seats.size() == 2)).is_true()
-
-
-func test_clients_see_the_run_and_its_timer() -> void:
-	var a := _d.join("a")
-	var b := _d.join("b")
-	var both_in := func() -> bool: return a.lobby != null and a.lobby.seats.size() == 2
-	assert_bool(await _d.until(both_in)).is_true()
-	_d.start_run()
-	var started := func() -> bool: return b.lobby.phase == LobbyState.Phase.RUN
-	assert_bool(await _d.until(started)).is_true()
-	var timed := func() -> bool: return b.snapshots.back().run_ticks_left > 0
-	assert_bool(await _d.until(timed)).is_true()
 
 
 ## Lobby.MAX_PLAYERS clients, each joining.

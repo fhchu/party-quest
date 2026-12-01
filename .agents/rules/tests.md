@@ -90,3 +90,20 @@ one that copies the code under test.
 - Prefer a test in the suite to a smoke test. Smoke-test only what the
   suite can't easily reach, or temporary code whose test would soon be
   deleted.
+- Don't test trivial pass-throughs or dev-only formatting. Skip unit
+  tests for one-line getters, constructor field copies, thin wrappers,
+  and debug-overlay strings unless they hold branching logic or unit
+  conversions.
+- Test each rule at one layer. When a fast unit suite already covers a
+  rule (`lobby_*_test.gd`, `input_state_test.gd`), higher-level tests
+  (`server_test.gd`, `client_state_test.gd`) only need to check their
+  own wiring or transport behavior, not re-test every edge case.
+- Combine variations of one rule. Prefer one table-driven test or one
+  multi-actor scenario (e.g., active, dropped, spectator and away seats
+  in one run) over several tiny functions that repeat the same setup.
+- For UI, prefer layout invariants (`layout_test.gd`) and pure
+  view-model tests (`ClientState`) over asserting internal scene-tree
+  node paths, `modulate.a` or exact margin pixels.
+- Restore any mutated global or static state in `after_test()`, never
+  inline after an assertion, so a failing test never leaks state to
+  later suites.
