@@ -41,8 +41,13 @@ func _ready() -> void:
 ## Shows it with the cursor at [param cursor], from 0, or hides it when not
 ## [param open].
 func show_level_select(open: bool, cursor: int) -> void:
-	visible = open
+	if visible != open:
+		visible = open
+	if not open:
+		return
 	for level in _squares.get_child_count():
 		var cursor_mark: CanvasItem = _squares.get_child(level).get_node("%Cursor")
+		var alpha := 1.0 if level == cursor else 0.0
 		# Transparent rather than hidden, so every square keeps its place.
-		cursor_mark.modulate.a = 1.0 if level == cursor else 0.0
+		if cursor_mark.modulate.a != alpha:
+			cursor_mark.modulate.a = alpha

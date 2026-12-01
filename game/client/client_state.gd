@@ -37,6 +37,9 @@ var input_state := InputState.new()
 ## when you get control back.
 var _could_act := false
 var _acting_in := Vector2i(-1, -1)
+var _cached_view := GameView.new()
+var _lobby_view_stale := true
+var _last_connected := false
 
 
 ## Whether seat [param my_id] has a character it can move right now: in the
@@ -200,6 +203,7 @@ func _init(interp_fixed: bool, interp_sec: float, input_action_count: int) -> vo
 func welcomed(id: int, now: float) -> void:
 	player_id = id
 	press_counts.fill(0)
+	_lobby_view_stale = true
 	debug.note_joined(now)
 
 
@@ -208,6 +212,7 @@ func lobby_received(state: LobbyState) -> void:
 	# A freed lobby seat moves everyone after it down one.
 	if state.you:
 		player_id = state.you
+	_lobby_view_stale = true
 
 
 ## Returns whether [param bytes] unpacked and was accepted: false for invalid
@@ -229,12 +234,14 @@ func snapshot_received(bytes: PackedByteArray, now: float, arrived_at: float) ->
 func rejected() -> void:
 	lobby = null
 	drawn = null
+	_lobby_view_stale = true
 	debug.note_connection_lost()
 
 
 ## The connection is gone and a new one is coming; the last picture stays.
 func connection_lost() -> void:
 	interpolator.reset()
+	_lobby_view_stale = true
 	debug.note_connection_lost()
 
 
@@ -278,15 +285,29 @@ func view(now: float, connected: bool, notice := "") -> GameView:
 	if notice:
 		out = GameView.only_notice(notice)
 	else:
-		out = build_view(lobby, player_id, drawn, connected)
+		if _lobby_view_stale or connected != _last_connected:
+			_rebuild_lobby_view(connected)
+		out = _cached_view
+		out.world = drawn
+		var ticks := drawn.run_ticks_left if drawn else WorldView.NO_TIMER
+		out.timer_text = (format_time(ticks)
+				if lobby and lobby.phase == LobbyState.Phase.RUN and ticks != WorldView.NO_TIMER
+				else "")
+		if lobby:
+			for i in lobby.seats.size():
+				out.cards[i].health = health_of(lobby.seats[i], drawn)
 		out.prompts = input_state.prompts(now, can_act_now, out.level_select_open)
 	out.fps_text = GameView.FPS_TEXT % Engine.get_frames_per_second()
 	var ping_ms := debug.ping_ms(now)
-	if connected and ping_ms >= 0:
-		out.ping_text = GameView.PING_TEXT % roundi(ping_ms)
-	if show_debug:
-		out.debug_text = debug.text(now, connected, interpolator)
+	out.ping_text = GameView.PING_TEXT % roundi(ping_ms) if connected and ping_ms >= 0 else ""
+	out.debug_text = debug.text(now, connected, interpolator) if show_debug else ""
 	return out
+
+
+func _rebuild_lobby_view(connected: bool) -> void:
+	_cached_view = build_view(lobby, player_id, drawn, connected)
+	_lobby_view_stale = false
+	_last_connected = connected
 
 
 ## Tells [member input_state] whenever you get control of a character

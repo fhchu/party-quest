@@ -35,22 +35,6 @@ func find_player(id: int) -> Player:
 	return null
 
 
-## Null if no unit has [param id].
-func find_unit(id: int) -> Unit:
-	for d in units:
-		if d.id == id:
-			return d
-	return null
-
-
-## Null if no projectile has [param id].
-func find_projectile(id: int) -> Projectile:
-	for s in projectiles:
-		if s.id == id:
-			return s
-	return null
-
-
 class Player:
 	## The seat number.
 	var id := 0
@@ -67,17 +51,6 @@ class Player:
 	## At 0 health: out of the fight until the run ends.
 	func is_downed() -> bool:
 		return health == 0
-
-	func copy() -> Player:
-		var p := Player.new()
-		p.id = id
-		p.pos = pos
-		p.facing = facing
-		p.slot_ticks = slot_ticks.duplicate()
-		p.connected = connected
-		p.health = health
-		p.invulnerable = invulnerable
-		return p
 
 
 class Unit:
@@ -115,10 +88,3 @@ class Projectile:
 	var pos := Vector2.ZERO
 	## In px.
 	var radius := 0.0
-
-	func copy() -> Projectile:
-		var s := Projectile.new()
-		s.id = id
-		s.pos = pos
-		s.radius = radius
-		return s

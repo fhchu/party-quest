@@ -174,36 +174,6 @@ static func unit_alpha(u: WorldView.Unit) -> float:
 	return clampf(u.fade_ticks_left / ClientLoader.slain_fade_ticks, 0.0, 1.0)
 
 
-## Fading units first, then live units, so fading remains stay under live
-## units.
-static func ordered_units(units: Array[WorldView.Unit]) -> Array[WorldView.Unit]:
-	var fading: Array[WorldView.Unit] = []
-	var living: Array[WorldView.Unit] = []
-	for u in units:
-		if u.fade_ticks_left > 0:
-			fading.append(u)
-		else:
-			living.append(u)
-	fading.append_array(living)
-	return fading
-
-
-## Teammates first, then seat [param my_id] last so your own character draws
-## on top of teammates.
-static func ordered_players(
-		players: Array[WorldView.Player], my_id: int) -> Array[WorldView.Player]:
-	var out: Array[WorldView.Player] = []
-	var mine: WorldView.Player = null
-	for p in players:
-		if p.id == my_id:
-			mine = p
-		else:
-			out.append(p)
-	if mine:
-		out.append(mine)
-	return out
-
-
 func _ready() -> void:
 	var tile_set: TileSet = load("res://client/assets/textures/grass.tres")
 	if not tile_set:
@@ -254,10 +224,22 @@ func _draw() -> void:
 	# Over the floor, under every body.
 	for d in _view.units:
 		_draw_charge_cue(d)
-	for d in ordered_units(_view.units):
-		_draw_unit(d)
-	for p in ordered_players(_view.players, _my_id):
-		_draw_player(p)
+	# Fading units first, then live units, so fading remains stay under live units.
+	for d in _view.units:
+		if d.fade_ticks_left > 0:
+			_draw_unit(d)
+	for d in _view.units:
+		if d.fade_ticks_left <= 0:
+			_draw_unit(d)
+	# Teammates first, then your own character last so it draws on top.
+	var own: WorldView.Player = null
+	for p in _view.players:
+		if p.id == _my_id:
+			own = p
+		else:
+			_draw_player(p)
+	if own:
+		_draw_player(own)
 	# On top, so a shot is seen up to the moment it hits.
 	for s in _view.projectiles:
 		draw_circle(s.pos, s.radius, PROJECTILE_COLOR)

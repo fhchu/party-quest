@@ -47,16 +47,12 @@ static var _doors: Array[Array] = _by_door_bits(_doors_on)
 
 ## The walls of a room whose doors are [param door_bits].
 static func walls(door_bits: int) -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	out.assign(_walls[door_bits])
-	return out
+	return _walls[door_bits]
 
 
 ## The doors of a room whose doors are [param door_bits].
 static func doors(door_bits: int) -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	out.assign(_doors[door_bits])
-	return out
+	return _doors[door_bits]
 
 
 static func _make_item_looks() -> Array[ItemLook]:

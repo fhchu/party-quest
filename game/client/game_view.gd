@@ -1,6 +1,6 @@
 extends RefCounted
 ## Everything the screen shows: the world to draw, and what the lobby UI and
-## the center notice say, already worked out. ClientState builds it each
+## the center notice say, already worked out. ClientState updates it each
 ## frame; GameRenderer only reads it, so the gallery and tests can build one
 ## by hand without a network.
 
