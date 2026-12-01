@@ -20,6 +20,8 @@ godot="${GODOT_BIN:-godot}"
 web_port=8060
 # The relay's own -addr default; check.sh checks they agree.
 relay_port=9080
+# Local backend port (loopback only).
+backend_port=8080
 # Quick compression for --lan: seconds, where the best level needs a minute.
 lan_brotli_quality=5
 
@@ -42,11 +44,12 @@ if [ -n "$other" ] && ps -p "$other" -o command= 2>/dev/null | grep -q dev.sh; t
 fi
 echo $$ > "$pidfile"
 
-# Built, not `go run`: stopping `go run` can leave its relay running.
+# Built, not `go run`: stopping `go run` can leave its child running.
 tmp="$(mktemp -d)"
 (cd relay && go build -o "$tmp/relay" .) || { rm -rf "$tmp"; exit 1; }
+(cd backend && go build -o "$tmp/backend" ./cmd/api) || { rm -rf "$tmp"; exit 1; }
 
-relay_args=()
+relay_args=(-backend "http://127.0.0.1:$backend_port" -auth-secret "dev-auth-secret")
 if $lan; then
 	name="$(scutil --get LocalHostName)" || { echo "dev.sh: this Mac has no .local name" >&2; rm -rf "$tmp"; exit 1; }
 	# Lowercase, as a browser sends it in Origin, which the relay matches
@@ -61,7 +64,7 @@ if $lan; then
 			|| { rm -rf "$tmp"; exit 1; }
 	fi
 	deploy/export-web.sh --out "$tmp/lan-web" --brotli-quality "$lan_brotli_quality" --debug || { rm -rf "$tmp"; exit 1; }
-	relay_args=(-cert "$certs/$host.pem" -key "$certs/$host-key.pem" -static "$tmp/lan-web"
+	relay_args+=(-cert "$certs/$host.pem" -key "$certs/$host-key.pem" -static "$tmp/lan-web"
 		-origin "https://$host:$relay_port")
 	echo "dev.sh: client at https://$host:$relay_port/"
 fi
@@ -76,6 +79,9 @@ if $web; then
 	web_pid=$!
 fi
 
+ADDR="127.0.0.1:$backend_port" DATABASE_PATH="$tmp/game.db" \
+	GAME_SERVER_TOKEN="dev-game-server-token" "$tmp/backend" &
+backend=$!
 "$godot" --headless --path game res://server/main.tscn &
 game=$!
 # macOS's bash calls an empty array unbound under set -u.
@@ -85,19 +91,21 @@ relay=$!
 # ShellCheck can't see that the EXIT trap below calls this.
 # shellcheck disable=SC2329
 stop() {
-	kill "$game" "$relay" "$web_pid" 2>/dev/null
-	wait "$game" "$relay" "$web_pid" 2>/dev/null
+	kill "$backend" "$game" "$relay" "$web_pid" 2>/dev/null
+	wait "$backend" "$game" "$relay" "$web_pid" 2>/dev/null
 	rm -rf "$tmp" "$pidfile"
 }
 trap stop EXIT
 trap 'exit 130' INT TERM
 
 # macOS's bash has no `wait -n`, so check on each every half second.
-while kill -0 "$game" 2>/dev/null && kill -0 "$relay" 2>/dev/null \
+while kill -0 "$backend" 2>/dev/null && kill -0 "$game" 2>/dev/null && kill -0 "$relay" 2>/dev/null \
 	&& { [ -z "$web_pid" ] || kill -0 "$web_pid" 2>/dev/null; }; do
 	sleep 0.5
 done
-if ! kill -0 "$game" 2>/dev/null; then
+if ! kill -0 "$backend" 2>/dev/null; then
+	echo "dev.sh: the backend exited; stopping the rest" >&2
+elif ! kill -0 "$game" 2>/dev/null; then
 	echo "dev.sh: the game server exited; stopping the rest" >&2
 elif ! kill -0 "$relay" 2>/dev/null; then
 	echo "dev.sh: the relay exited; stopping the rest" >&2

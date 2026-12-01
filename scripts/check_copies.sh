@@ -117,6 +117,7 @@ check_sync() {
 	expect_contains "BUILD_ID_SETTING's key" deploy/stamp-build.sh "line=\"$(pick game/net/protocol.gd 'BUILD_ID_SETTING := "[^/]+/(.+)"')="
 
 	expect_same "GAME_PATH and gamePath" "$(pick game/net/protocol.gd 'GAME_PATH := "(.+)"')" "$(pick relay/main.go 'gamePath = "(.+)"')"
+	expect_same "ME_PATH and mePath" "$(pick game/client/web_auth.gd 'ME_PATH := "(.+)"')" "$(pick relay/gateway.go 'mePath = "(.+)"')"
 	expect_same "GAME_PORT and the relay's -game default" "$(pick game/net/protocol.gd 'GAME_PORT := ([0-9]+)')" \
 		"$(pick relay/main.go '"game", "127\.0\.0\.1:([0-9]+)"')"
 	expect_same "GAME_PORT and compose.yaml's relay -game port" "$(pick game/net/protocol.gd 'GAME_PORT := ([0-9]+)')" \
