@@ -33,7 +33,8 @@ deploy/stamp-build.sh "$build_id"
 
 deploy/export-web.sh
 docker build --platform linux/amd64 -f deploy/Dockerfile \
-	--build-arg GO_VERSION="$GO_VERSION" --build-arg GODOT_VERSION="$GODOT_VERSION" -t "$GAME_IMAGE:local" .
+	--build-arg GO_VERSION="$GO_VERSION" --build-arg GODOT_VERSION="$GODOT_VERSION" \
+	--build-arg DOTNET_MAJOR="${DOTNET_VERSION%.*}" -t "$GAME_IMAGE:local" .
 docker build --platform linux/amd64 -f deploy/backend.Dockerfile \
 	--build-arg GO_VERSION="$GO_VERSION" -t "$BACKEND_IMAGE:local" .
 docker save "$GAME_IMAGE:local" "$BACKEND_IMAGE:local" | gzip | ssh "$host" 'gunzip | docker load'

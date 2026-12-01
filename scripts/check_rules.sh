@@ -50,7 +50,8 @@ check_banned_word() {
 # code are checked by tests.
 check_no_assert() {
 	local found
-	found="$(git grep --untracked -nIE '(^|[^_[:alnum:]])assert\(' -- 'game/*.gd' ':!game/tests' ':!game/addons')"
+	found="$(git grep --untracked -nIE '(^|[^_[:alnum:]])assert\(' -- 'game/*.gd' ':!game/tests' ':!game/addons'
+		git grep --untracked -nIE '(Debug|Trace)\.Assert\(' -- 'sim-core/*.cs' 'game/*.cs' ':!game/tests' ':!game/addons')"
 	if [ -n "$found" ]; then
 		echo "$found"
 		echo "Check it in a test instead (.agents/rules/design.md, Principles)."
@@ -80,14 +81,14 @@ check_must_match() {
 	fail_on_matches "must-match comments" \
 		"Read the value from one place, or add the pair to check_sync (.agents/rules/style.md, Comments)." \
 		'(#|//).*([Mm]ust match|[Kk]eep in sync|[Kk]ept in sync|[Mm]ust stay in sync)' \
-		'*.gd' '*.go' '*.sh' '*.py'
+		'*.gd' '*.go' '*.cs' '*.sh' '*.py'
 }
 
 # check_debug_code: fails on code marked DEBUG, which is throwaway
 # (.agents/rules/style.md, Comments). The [:] keeps this file from matching.
 check_debug_code() {
 	fail_on_matches "debug code" "Remove the DEBUG-marked code before committing." \
-		'DEBUG[:]' '*.gd' '*.go' '*.sh' '*.py'
+		'DEBUG[:]' '*.gd' '*.go' '*.cs' '*.sh' '*.py'
 }
 
 # check_bool_asserts: fails on a test asserting a comparison as a bool,
@@ -104,7 +105,7 @@ check_bool_asserts() {
 check_fixed_waits() {
 	fail_on_matches "fixed waits in tests" \
 		"Wait for a condition, such as with _until, not a fixed time (.agents/rules/tests.md)." \
-		'create_timer\(|time\.Sleep\(' 'game/tests/*.gd' '*_test.go'
+		'create_timer\(|time\.Sleep\(|Thread\.Sleep\(|Task\.Delay\(' 'game/tests/*.gd' 'game/tests/*.cs' 'tests-cs/*.cs' '*_test.go'
 }
 
 # check_mocks: fails on a test that mocks a collaborator to check its calls
@@ -112,5 +113,12 @@ check_fixed_waits() {
 check_mocks() {
 	fail_on_matches "mocks in tests" \
 		"Check the result (state, output, what reached the other side), not the calls made (.agents/rules/tests.md)." \
-		'(^|[^_[:alnum:].])(mock|spy|verify)\(' 'game/tests/*.gd'
+		'(^|[^_[:alnum:].])(mock|spy|verify)\(' 'game/tests/*.gd' 'game/tests/*.cs' 'tests-cs/*.cs'
+}
+
+# check_sim_boundary: fails if sim-core/Sim/ references PartyQuest.Lobby.
+check_sim_boundary() {
+	fail_on_matches "lobby references in sim" \
+		"sim-core/Sim/ must not depend on PartyQuest.Lobby (keep the one-way boundary)." \
+		'PartyQuest\.Lobby' 'sim-core/Sim/*.cs'
 }

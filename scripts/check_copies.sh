@@ -80,6 +80,16 @@ check_sync() {
 
 	expect_same "relay/go.mod's toolchain and GO_VERSION" "$(pick relay/go.mod '^toolchain go(.+)$')" "$GO_VERSION"
 	expect_same "backend/go.mod's toolchain and GO_VERSION" "$(pick backend/go.mod '^toolchain go(.+)$')" "$GO_VERSION"
+	local dotnet_major="${DOTNET_VERSION%.*}"
+	expect_same "game/PartyQuest.csproj's Godot.NET.Sdk and GODOT_VERSION" \
+		"$(pick game/PartyQuest.csproj 'Sdk="Godot\.NET\.Sdk/([^"]+)"')" "$GODOT_VERSION"
+	expect_same "game/PartyQuest.csproj's TargetFramework and DOTNET_VERSION" \
+		"$(pick game/PartyQuest.csproj '<TargetFramework>net([^<]+)</TargetFramework>')" "$dotnet_major"
+	expect_same "tests-cs/PartyQuest.Tests.csproj's TargetFramework and DOTNET_VERSION" \
+		"$(pick tests-cs/PartyQuest.Tests.csproj '<TargetFramework>net([^<]+)</TargetFramework>')" "$dotnet_major"
+	expect_same "direction.gd's Cardinal and Direction.cs's Cardinal" \
+		"$(awk '/^enum Cardinal \{/,/^\}/ { if (/^[[:space:]]+[A-Z]+,/) { gsub(/[^A-Z]/, ""); print tolower($0) } }' game/shared/direction.gd)" \
+		"$(awk '/enum Cardinal/,/\}/ { if (/= [0-9]+,/) { sub(/=.*/, ""); gsub(/[^A-Za-z]/, ""); print tolower($0) } }' sim-core/Sim/Direction.cs)"
 	expect_contains "GAME_IMAGE" deploy/compose.yaml "image: $GAME_IMAGE:\${VERSION"
 	expect_contains "BACKEND_IMAGE" deploy/compose.yaml "image: $BACKEND_IMAGE:\${VERSION"
 
