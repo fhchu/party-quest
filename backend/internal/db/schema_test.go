@@ -65,9 +65,48 @@ func wantCode(t *testing.T, err error, code int) {
 	}
 }
 
-func TestDuplicateRunIDIsRejected(t *testing.T) {
-	sqlDB := withPlayerRunAndItem(t)
-	wantCode(t, insertRun(t, sqlDB, runID, "lost", start, end), sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY)
+func TestSchemaConstraintsRejectInvalidRows(t *testing.T) {
+	cases := []struct {
+		name string
+		act  func(*testing.T, *sql.DB) error
+		code int
+	}{
+		{
+			"duplicate run id",
+			func(t *testing.T, d *sql.DB) error { return insertRun(t, d, runID, "lost", start, end) },
+			sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY,
+		},
+		{
+			"unknown outcome",
+			func(t *testing.T, d *sql.DB) error { return insertRun(t, d, "run-bad", "draw", start, end) },
+			sqlite3.SQLITE_CONSTRAINT_CHECK,
+		},
+		{
+			"run ends before it starts",
+			func(t *testing.T, d *sql.DB) error { return insertRun(t, d, "run-rev", "won", end, start) },
+			sqlite3.SQLITE_CONSTRAINT_CHECK,
+		},
+		{
+			"ledger row for unknown player",
+			func(t *testing.T, d *sql.DB) error { return insertLedger(t, d, "no-such-player", 1, "run", runID) },
+			sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY,
+		},
+		{
+			"run ledger row without a run",
+			func(t *testing.T, d *sql.DB) error { return insertLedger(t, d, playerID, 1, "run", nil) },
+			sqlite3.SQLITE_CONSTRAINT_CHECK,
+		},
+		{
+			"zero amount",
+			func(t *testing.T, d *sql.DB) error { return insertLedger(t, d, playerID, 0, "run", runID) },
+			sqlite3.SQLITE_CONSTRAINT_CHECK,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wantCode(t, tc.act(t, withPlayerRunAndItem(t)), tc.code)
+		})
+	}
 }
 
 func TestEveryOutcomeIsAccepted(t *testing.T) {
@@ -79,38 +118,12 @@ func TestEveryOutcomeIsAccepted(t *testing.T) {
 	}
 }
 
-func TestUnknownOutcomeIsRejected(t *testing.T) {
-	sqlDB := testdb.New(t)
-	wantCode(t, insertRun(t, sqlDB, runID, "draw", start, end), sqlite3.SQLITE_CONSTRAINT_CHECK)
-}
-
-func TestRunEndingBeforeItStartsIsRejected(t *testing.T) {
-	sqlDB := testdb.New(t)
-	wantCode(t, insertRun(t, sqlDB, runID, "won", end, start), sqlite3.SQLITE_CONSTRAINT_CHECK)
-}
-
-func TestLedgerRowForUnknownPlayerIsRejected(t *testing.T) {
-	sqlDB := withPlayerRunAndItem(t)
-	err := insertLedger(t, sqlDB, "no-such-player", 1, "run", runID)
-	wantCode(t, err, sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY)
-}
-
-func TestRunLedgerRowNeedsARun(t *testing.T) {
-	sqlDB := withPlayerRunAndItem(t)
-	wantCode(t, insertLedger(t, sqlDB, playerID, 1, "run", nil), sqlite3.SQLITE_CONSTRAINT_CHECK)
-}
-
 func TestRunPaysAPlayerOneRowPerItem(t *testing.T) {
 	sqlDB := withPlayerRunAndItem(t)
 	if err := insertLedger(t, sqlDB, playerID, 1, "run", runID); err != nil {
 		t.Fatalf("first row: %v", err)
 	}
 	wantCode(t, insertLedger(t, sqlDB, playerID, 1, "run", runID), sqlite3.SQLITE_CONSTRAINT_UNIQUE)
-}
-
-func TestZeroAmountIsRejected(t *testing.T) {
-	sqlDB := withPlayerRunAndItem(t)
-	wantCode(t, insertLedger(t, sqlDB, playerID, 0, "run", runID), sqlite3.SQLITE_CONSTRAINT_CHECK)
 }
 
 func TestInventoryCountMayBeNegative(t *testing.T) {

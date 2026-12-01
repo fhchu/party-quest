@@ -105,22 +105,14 @@ func test_a_unit_type_with_health_can_be_hurt_and_one_without_cant() -> void:
 	assert_bool(_loaded(inert).damageable).is_false()
 
 
-func test_a_cardinal_shot_is_cardinal_only() -> void:
+func test_a_unit_types_walk_style_and_shot_directions_reach_its_unit() -> void:
 	var unit_type := _unit_type()
+	assert_bool((_loaded(unit_type).attacks[0] as Fire).cardinal_only).is_false()
 	(unit_type.attacks[0] as AttackFire).directions = AttackFire.Directions.CARDINAL
-	var fire: Fire = _loaded(unit_type).attacks[0]
-	assert_bool(fire.cardinal_only).is_true()
-
-
-func test_a_shot_in_any_direction_isnt_cardinal_only() -> void:
-	var fire: Fire = _loaded(_unit_type()).attacks[0]
-	assert_bool(fire.cardinal_only).is_false()
-
-
-func test_a_unit_types_walk_style_reaches_its_unit() -> void:
-	var unit_type := _unit_type()
 	unit_type.walk_style = UnitType.WalkStyle.ALIGN
-	assert_int(_loaded(unit_type).walk_style).is_equal(Unit.WalkStyle.ALIGN)
+	var d := _loaded(unit_type)
+	assert_bool((d.attacks[0] as Fire).cardinal_only).is_true()
+	assert_int(d.walk_style).is_equal(Unit.WalkStyle.ALIGN)
 
 
 ## A unit type with a shot and then a charge, each value off its default.

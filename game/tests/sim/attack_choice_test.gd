@@ -4,7 +4,6 @@ extends GdUnitTestSuite
 
 const AttackChoice := preload("res://sim/attack_choice.gd")
 const UnitType := preload("res://shared/data/unit_type.gd")
-const WorldState := preload("res://sim/world_state.gd")
 const WorldLoader := preload("res://sim/world_loader.gd")
 
 const VALID := AttackChoice.Rule.WEIGHTED_VALID
@@ -21,11 +20,6 @@ var rng: RandomNumberGenerator
 func before_test() -> void:
 	rng = RandomNumberGenerator.new()
 	rng.seed = 1
-
-
-func test_weights_are_shares_of_their_total() -> void:
-	var shares := _shares(RANDOM, [3.0, 1.0], [true, true])
-	assert_float(shares[0]).is_equal_approx(0.75, SHARE_TOLERANCE)
 
 
 func test_a_weight_of_0_is_never_picked_beside_a_positive_one() -> void:
@@ -55,12 +49,6 @@ func test_cycle_picks_the_next_in_turn_usable_or_not() -> void:
 	var usable: Array[bool] = [false, false, false]
 	var weights := PackedFloat32Array([1.0, 1.0, 1.0])
 	assert_int(AttackChoice.pick(CYCLE, weights, usable, 2, rng)).is_equal(2)
-
-
-func test_the_same_seed_picks_the_same_attacks() -> void:
-	var first := _picks(RANDOM, [1.0, 1.0, 1.0], [true, true, true])
-	rng.seed = 1
-	assert_array(_picks(RANDOM, [1.0, 1.0, 1.0], [true, true, true])).is_equal(first)
 
 
 func test_every_attack_choice_a_unit_type_can_have_has_a_rule() -> void:

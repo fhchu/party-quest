@@ -40,19 +40,16 @@ func test_round_trip_keeps_every_field() -> void:
 		_assert_seat_kept(back.seats[i], state.seats[i])
 
 
-func test_truncated_bytes_change_nothing() -> void:
-	var bytes := _busy_lobby().to_bytes()
-	var state := LobbyState.new()
-	assert_bool(state.read(bytes.slice(0, bytes.size() - 1))).is_false()
-	assert_int(state.phase).is_equal(LobbyState.Phase.TOWN)
-	assert_array(state.seats).is_empty()
-
-
-func test_bytes_cut_at_any_length_are_refused() -> void:
+func test_bytes_cut_at_any_length_are_refused_without_changing_state() -> void:
 	var bytes := _busy_lobby().to_bytes()
 	for length in bytes.size():
-		assert_bool(LobbyState.new().read(bytes.slice(0, length))) \
+		var state := LobbyState.new()
+		assert_bool(state.read(bytes.slice(0, length))) \
 				.override_failure_message("cut to %d bytes" % length).is_false()
+		assert_int(state.phase).override_failure_message("phase changed at %d" % length) \
+				.is_equal(LobbyState.Phase.TOWN)
+		assert_array(state.seats).override_failure_message("seats changed at %d" % length) \
+				.is_empty()
 
 
 func test_extra_bytes_are_refused() -> void:
@@ -61,30 +58,21 @@ func test_extra_bytes_are_refused() -> void:
 	assert_bool(LobbyState.new().read(bytes)).is_false()
 
 
-func test_an_unknown_phase_is_refused() -> void:
-	var bytes := _busy_lobby().to_bytes()
-	bytes[0] = LobbyState.Phase.size()
-	assert_bool(LobbyState.new().read(bytes)).is_false()
-
-
-func test_an_all_ready_flag_other_than_0_or_1_is_refused() -> void:
-	var bytes := _busy_lobby().to_bytes()
-	# phase, outcome, then all_ready.
-	bytes[2] = 2
-	assert_bool(LobbyState.new().read(bytes)).is_false()
-
-
-func test_a_level_select_flag_other_than_0_or_1_is_refused() -> void:
-	var bytes := _busy_lobby().to_bytes()
-	# phase, outcome, all_ready, you, then level_select_open.
-	bytes[4] = 2
-	assert_bool(LobbyState.new().read(bytes)).is_false()
-
-
-func test_an_unknown_participation_is_refused() -> void:
-	var bytes := _busy_lobby().to_bytes()
-	bytes[LobbyState.HEADER_SIZE + 1] = LobbyState.Participation.size()
-	assert_bool(LobbyState.new().read(bytes)).is_false()
+func test_invalid_enum_or_flag_bytes_are_refused() -> void:
+	var valid := _busy_lobby().to_bytes()
+	# [name, byte offset, invalid value]: header is phase, outcome, all_ready,
+	# you, level_select_open; each seat starts with id, then participation.
+	var cases: Array[Array] = [
+		["unknown phase", 0, LobbyState.Phase.size()],
+		["bad all_ready flag", 2, 2],
+		["bad level_select_open flag", 4, 2],
+		["unknown participation", LobbyState.HEADER_SIZE + 1, LobbyState.Participation.size()],
+	]
+	for c in cases:
+		var bytes := valid.duplicate()
+		bytes[c[1]] = c[2]
+		assert_bool(LobbyState.new().read(bytes)) \
+				.override_failure_message(c[0]).is_false()
 
 
 func _assert_seat_kept(back: LobbyState.Seat, sent: LobbyState.Seat) -> void:

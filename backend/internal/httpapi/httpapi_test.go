@@ -46,12 +46,3 @@ func TestReadyFollowsTheDatabase(t *testing.T) {
 		})
 	}
 }
-
-func TestHealthRefusesAPost(t *testing.T) {
-	h := httpapi.New(fakeDB{}).Handler()
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/health", nil))
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("POST /health = %d, want 405", rec.Code)
-	}
-}

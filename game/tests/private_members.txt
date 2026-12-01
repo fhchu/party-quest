@@ -19,7 +19,3 @@ tests/net/frames_test.gd _receive
 tests/server/tcp_server_peer_test.gd _conns
 tests/server/tcp_server_peer_test.gd _drop
 tests/server/tcp_server_peer_test.gd _receive
-tests/client/interpolation_test.gd _clock_offset
-tests/client/interpolation_test.gd _render_offset
-tests/client/interpolation_test.gd _snaps
-tests/client/interpolation_test.gd _transits
