@@ -42,6 +42,8 @@ func main() {
 	certFile := flag.String("cert", "", "TLS certificate file")
 	keyFile := flag.String("key", "", "TLS key file")
 	static := flag.String("static", "", "serve this directory on TCP: the compressed web export deploy/export-web.sh writes")
+	backend := flag.String("backend", "", "backend base URL for GET /api/me and readiness checks, such as http://backend:8080")
+	authSecret := flag.String("auth-secret", "", "secret for signing account cookies and connect tickets (or set AUTH_SECRET)")
 	startMarker := flag.String("start-marker", "", "file created on first start in a container, so a later start logs a restart")
 	var origins originList
 	flag.Var(&origins, "origin", "a page origin allowed to open the game connection, such as https://lelize.com; repeatable (default: pages on this machine only)")
@@ -62,7 +64,24 @@ func main() {
 		log.Fatal(err)
 	}
 
-	web := webServer(*addr, webHandler(*static, c.hash))
+	originOK := checkOrigin(origins)
+	var gw *gateway
+	if *backend != "" {
+		secret := *authSecret
+		if secret == "" {
+			secret = os.Getenv("AUTH_SECRET")
+		}
+		if secret == "" {
+			log.Fatal("AUTH_SECRET or -auth-secret is required with -backend")
+		}
+		var devCORS func(*http.Request) bool
+		if c.hash != "" {
+			devCORS = originOK
+		}
+		gw = newGateway(*backend, newSigner([]byte(secret)), c.hash == "", devCORS)
+	}
+
+	web := webServer(*addr, webHandler(*static, c.hash, gw))
 	if c.hash == "" {
 		web.TLSConfig = c.tls
 		go func() { log.Fatal(web.ListenAndServeTLS("", "")) }()
@@ -83,7 +102,7 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("relaying https://%s%s to %s", *addr, gamePath, *game)
-	log.Fatal(newServer(c.tls, *game, checkOrigin(origins)).Serve(conn))
+	log.Fatal(newServer(c.tls, *game, originOK).Serve(conn))
 }
 
 const (
@@ -120,8 +139,14 @@ func newServer(tlsConf *tls.Config, gameAddr string, originOK func(*http.Request
 	}
 	webtransport.ConfigureHTTP3Server(h3)
 	s := &webtransport.Server{H3: h3, CheckOrigin: originOK, Config: &sessionLimits}
+	limiter := newConnLimiter(maxConnections)
 	mux := http.NewServeMux()
 	mux.HandleFunc(gamePath, func(w http.ResponseWriter, r *http.Request) {
+		if !limiter.acquire() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		defer limiter.release()
 		sess, err := s.Upgrade(w, r)
 		if err != nil {
 			log.Printf("upgrade failed (origin %q): %v", r.Header.Get("Origin"), err)
@@ -137,9 +162,13 @@ func newServer(tlsConf *tls.Config, gameAddr string, originOK func(*http.Request
 }
 
 // webHandler is what the relay serves on TCP: the web export when staticDir
-// is set, and a self-signed certificate's hash when hash is set.
-func webHandler(staticDir, hash string) http.Handler {
+// is set, a self-signed certificate's hash when hash is set, and the
+// allowlisted backend gateway when gw is set.
+func webHandler(staticDir, hash string, gw *gateway) http.Handler {
 	mux := http.NewServeMux()
+	if gw != nil {
+		gw.register(mux)
+	}
 	if staticDir != "" {
 		mux.Handle("/", staticHandler(staticDir))
 	}
