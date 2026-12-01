@@ -21,7 +21,38 @@ import (
 const (
 	gameDialTimeout   = 5 * time.Second
 	openStreamTimeout = 5 * time.Second
+	// maxConnections caps concurrent WebTransport sessions at twice the party
+	// size so all players can overlap a reconnect at once before the relay
+	// turns newcomers away.
+	maxConnections = 8
 )
+
+// connLimiter caps how many WebTransport sessions are active at once.
+type connLimiter struct {
+	mu     sync.Mutex
+	active int
+	limit  int
+}
+
+func newConnLimiter(limit int) *connLimiter {
+	return &connLimiter{limit: limit}
+}
+
+func (l *connLimiter) acquire() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.active >= l.limit {
+		return false
+	}
+	l.active++
+	return true
+}
+
+func (l *connLimiter) release() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.active--
+}
 
 // pipe copies frames between one browser and its game server connection until
 // either side closes. When the game server closes, see [finish].

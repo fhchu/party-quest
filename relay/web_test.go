@@ -66,7 +66,7 @@ func get(h http.Handler, path string, header http.Header) *httptest.ResponseReco
 }
 
 func TestStaticServesTheExportUncached(t *testing.T) {
-	h := webHandler(exportDir(t), "")
+	h := webHandler(exportDir(t), "", nil)
 	rec := get(h, "/", withBrotli)
 	if rec.Code != http.StatusOK || rec.Body.String() != testPage {
 		t.Fatalf("GET / = %d %q, want 200 and the page", rec.Code, rec.Body)
@@ -80,7 +80,7 @@ func TestStaticServesTheExportUncached(t *testing.T) {
 }
 
 func TestStaticSendsTheBrotliCopy(t *testing.T) {
-	h := webHandler(exportDir(t), "")
+	h := webHandler(exportDir(t), "", nil)
 	rec := get(h, "/index.wasm", withBrotli)
 	if rec.Code != http.StatusOK || rec.Body.String() != testWasm {
 		t.Fatalf("GET /index.wasm = %d %q, want 200 and the .br copy", rec.Code, rec.Body)
@@ -97,7 +97,7 @@ func TestStaticSendsTheBrotliCopy(t *testing.T) {
 }
 
 func TestStaticRefusesBrowsersWithoutBrotli(t *testing.T) {
-	h := webHandler(exportDir(t), "")
+	h := webHandler(exportDir(t), "", nil)
 	for _, header := range []http.Header{nil, {"Accept-Encoding": {"gzip"}}, {"Accept-Encoding": {"gzip, br;q=0"}}} {
 		rec := get(h, "/index.wasm", header)
 		if rec.Code != http.StatusNotAcceptable {
@@ -107,7 +107,7 @@ func TestStaticRefusesBrowsersWithoutBrotli(t *testing.T) {
 }
 
 func TestStaticHasNothingWithoutABrotliCopy(t *testing.T) {
-	h := webHandler(exportDir(t), "")
+	h := webHandler(exportDir(t), "", nil)
 	if rec := get(h, "/missing.js", withBrotli); rec.Code != http.StatusNotFound {
 		t.Errorf("GET /missing.js = %d, want 404", rec.Code)
 	}
@@ -144,10 +144,10 @@ func TestStaticStaysInItsDirectory(t *testing.T) {
 }
 
 func TestCertHashOnlyWithASelfSignedCertificate(t *testing.T) {
-	if rec := get(webHandler("", "abc="), "/cert-hash", nil); rec.Body.String() != "abc=" {
+	if rec := get(webHandler("", "abc=", nil), "/cert-hash", nil); rec.Body.String() != "abc=" {
 		t.Errorf("with a hash: /cert-hash = %d %q, want abc=", rec.Code, rec.Body)
 	}
-	if rec := get(webHandler("", ""), "/cert-hash", nil); rec.Code != http.StatusNotFound {
+	if rec := get(webHandler("", "", nil), "/cert-hash", nil); rec.Code != http.StatusNotFound {
 		t.Errorf("without a hash: /cert-hash = %d, want 404", rec.Code)
 	}
 }
@@ -161,7 +161,7 @@ func TestWebSideServesHTTPS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := webServer("", webHandler(exportDir(t), ""))
+	srv := webServer("", webHandler(exportDir(t), "", nil))
 	srv.TLSConfig = c.tls
 	go func() { _ = srv.ServeTLS(ln, "", "") }()
 	t.Cleanup(func() { srv.Close() })
