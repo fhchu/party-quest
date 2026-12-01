@@ -127,6 +127,27 @@ func test_a_slain_units_fade_ticks_blend_between_snapshots() -> void:
 	assert_vector(drawn.units[0].pos).is_equal_approx(Vector2(102, 0), Vector2.ONE * 0.001)
 
 
+func test_repeated_blends_and_reset_keep_frozen_view_intact() -> void:
+	var fresh := Interpolator.new()
+	var a := WorldView.new()
+	a.tick = 100
+	a.units.append(_unit(1, Vector2(10, 0)))
+	a.units.append(_unit(2, Vector2(20, 0)))
+	var b := WorldView.new()
+	b.tick = 101
+	b.units.append(_unit(2, Vector2(30, 0)))
+	fresh.add(a, NOW)
+	fresh.add(b, NOW + GameTime.TICK_SEC)
+	var first := fresh.view(NOW + fresh.delay_sec + GameTime.TICK_SEC / 4)
+	assert_vector(first.units[0].pos).is_equal_approx(Vector2(22.5, 0), Vector2.ONE * 0.001)
+	var second := fresh.view(NOW + fresh.delay_sec + GameTime.TICK_SEC * 0.75)
+	assert_vector(second.units[0].pos).is_equal_approx(Vector2(27.5, 0), Vector2.ONE * 0.001)
+	fresh.reset()
+	assert_object(fresh.view(NOW + 1.0)).is_null()
+	assert_int(second.units.size()).is_equal(1)
+	assert_vector(second.units[0].pos).is_equal_approx(Vector2(27.5, 0), Vector2.ONE * 0.001)
+
+
 ## A view at [param tick] holding a player at (tick, 0) and a unit.
 func _with_a_player_and_a_unit(tick: int) -> WorldView:
 	var view := WorldView.new()

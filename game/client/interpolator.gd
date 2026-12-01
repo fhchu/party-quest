@@ -74,53 +74,18 @@ var _last_update_at := -INF
 ## The smoothed change in transit time from one snapshot to the next, in
 ## seconds: how unevenly snapshots arrive.
 var _jitter := 0.0
+## Reused each render frame by [method _blend_into].
+var _blended := WorldView.new()
+## Tick of the snapshot currently indexed in [member _base_players],
+## [member _base_units] and [member _base_projectiles]; -1 when empty.
+var _base_tick := -1
+var _base_players: Dictionary[int, WorldView.Player] = {}
+var _base_units: Dictionary[int, WorldView.Unit] = {}
+var _base_projectiles: Dictionary[int, WorldView.Projectile] = {}
 
 
 static func time_of(snap: WorldView) -> float:
 	return GameTime.seconds(snap.tick)
-
-
-## [param a] and [param b] blended [param t] of the way from a to b. What
-## changes smoothly blends: positions, a unit's facing, and a charge's
-## wind-up or slain fade held in both. Everything else comes from b, since
-## the blended positions are already moving toward b's; an event in b (a hit,
-## a swing) then shows as the motion it causes starts.
-static func _blend(a: WorldView, b: WorldView, t: float) -> WorldView:
-	var blended := WorldView.new()
-	blended.tick = b.tick
-	blended.run_ticks_left = b.run_ticks_left
-	# The room comes with the layout, from the same snapshot.
-	blended.layout_number = b.layout_number
-	blended.door_bits = b.door_bits
-	blended.room_cleared = b.room_cleared
-	blended.graphics_seed = b.graphics_seed
-	for pb in b.players:
-		var pa := a.find_player(pb.id)
-		if not pa:
-			pa = pb
-		var p := pb.copy()
-		p.pos = pa.pos.lerp(pb.pos, t)
-		blended.players.append(p)
-	for db in b.units:
-		var da := a.find_unit(db.id)
-		if not da:
-			da = db
-		var d := db.copy()
-		d.pos = da.pos.lerp(db.pos, t)
-		d.facing = Vector2.from_angle(lerp_angle(da.facing.angle(), db.facing.angle(), t))
-		if da.charge_windup_ticks_left > 0 and db.charge_windup_ticks_left > 0:
-			d.charge_windup_ticks_left = lerpf(
-					da.charge_windup_ticks_left, db.charge_windup_ticks_left, t)
-		if da.fade_ticks_left > 0 and db.fade_ticks_left > 0:
-			d.fade_ticks_left = lerpf(da.fade_ticks_left, db.fade_ticks_left, t)
-		blended.units.append(d)
-	for sb in b.projectiles:
-		var sa := a.find_projectile(sb.id)
-		var s := sb.copy()
-		if sa:
-			s.pos = sa.pos.lerp(sb.pos, t)
-		blended.projectiles.append(s)
-	return blended
 
 
 ## Returns false for a snapshot no newer than one already held, though a
@@ -147,6 +112,7 @@ func add(snap: WorldView, now: float) -> bool:
 		return false
 	if not _snaps.is_empty() and snap.layout_number != _snaps[-1].layout_number:
 		_snaps.clear()
+		_clear_base_index()
 	_snaps.append(snap)
 	return true
 
@@ -235,16 +201,118 @@ func view(now: float) -> WorldView:
 		return a
 	var b := _snaps[1]
 	var t := clampf(inverse_lerp(time_of(a), time_of(b), render_time), 0.0, 1.0)
-	return _blend(a, b, t)
+	_blend_into(a, b, t)
+	return _blended
 
 
 ## For a new connection: its clock and snapshots start over.
 func reset() -> void:
 	_snaps.clear()
 	_transits.clear()
+	_clear_base_index()
 	_clock = Clock.NONE
 	_correcting = false
 	_jitter = 0.0
+
+
+func _clear_base_index() -> void:
+	_base_tick = -1
+	_base_players.clear()
+	_base_units.clear()
+	_base_projectiles.clear()
+
+
+func _index_base(a: WorldView) -> void:
+	_base_players.clear()
+	for p in a.players:
+		_base_players[p.id] = p
+	_base_units.clear()
+	for d in a.units:
+		_base_units[d.id] = d
+	_base_projectiles.clear()
+	for s in a.projectiles:
+		_base_projectiles[s.id] = s
+	_base_tick = a.tick
+
+
+## Writes [param a] and [param b] blended [param t] of the way from a to b
+## into [member _blended]. What changes smoothly blends: positions, a unit's
+## facing, and a charge's wind-up or slain fade held in both. Everything else
+## comes from b, since the blended positions are already moving toward b's;
+## an event in b (a hit, a swing) then shows as the motion it causes starts.
+func _blend_into(a: WorldView, b: WorldView, t: float) -> void:
+	if _base_tick != a.tick:
+		_index_base(a)
+	_blended.tick = b.tick
+	_blended.run_ticks_left = b.run_ticks_left
+	# The room comes with the layout, from the same snapshot.
+	_blended.layout_number = b.layout_number
+	_blended.door_bits = b.door_bits
+	_blended.room_cleared = b.room_cleared
+	_blended.graphics_seed = b.graphics_seed
+	_blend_players(b, t)
+	_blend_units(b, t)
+	_blend_projectiles(b, t)
+
+
+func _blend_players(b: WorldView, t: float) -> void:
+	var count := b.players.size()
+	while _blended.players.size() < count:
+		_blended.players.append(WorldView.Player.new())
+	if _blended.players.size() > count:
+		_blended.players.resize(count)
+	for i in count:
+		var pb := b.players[i]
+		var pa: WorldView.Player = _base_players.get(pb.id, pb)
+		var p := _blended.players[i]
+		p.id = pb.id
+		p.pos = pa.pos.lerp(pb.pos, t)
+		p.facing = pb.facing
+		p.slot_ticks = pb.slot_ticks
+		p.connected = pb.connected
+		p.health = pb.health
+		p.invulnerable = pb.invulnerable
+
+
+func _blend_units(b: WorldView, t: float) -> void:
+	var count := b.units.size()
+	while _blended.units.size() < count:
+		_blended.units.append(WorldView.Unit.new())
+	if _blended.units.size() > count:
+		_blended.units.resize(count)
+	for i in count:
+		var db := b.units[i]
+		var da: WorldView.Unit = _base_units.get(db.id, db)
+		var d := _blended.units[i]
+		d.id = db.id
+		d.pos = da.pos.lerp(db.pos, t)
+		d.facing = Vector2.from_angle(lerp_angle(da.facing.angle(), db.facing.angle(), t))
+		d.ticks_since_struck = db.ticks_since_struck
+		d.unit_type = db.unit_type
+		if da.charge_windup_ticks_left > 0 and db.charge_windup_ticks_left > 0:
+			d.charge_windup_ticks_left = lerpf(
+					da.charge_windup_ticks_left, db.charge_windup_ticks_left, t)
+		else:
+			d.charge_windup_ticks_left = db.charge_windup_ticks_left
+		if da.fade_ticks_left > 0 and db.fade_ticks_left > 0:
+			d.fade_ticks_left = lerpf(da.fade_ticks_left, db.fade_ticks_left, t)
+		else:
+			d.fade_ticks_left = db.fade_ticks_left
+
+
+func _blend_projectiles(b: WorldView, t: float) -> void:
+	var count := b.projectiles.size()
+	while _blended.projectiles.size() < count:
+		_blended.projectiles.append(WorldView.Projectile.new())
+	if _blended.projectiles.size() > count:
+		_blended.projectiles.resize(count)
+	for i in count:
+		var sb := b.projectiles[i]
+		var sa: WorldView.Projectile = _base_projectiles.get(sb.id)
+		var s := _blended.projectiles[i]
+		s.id = sb.id
+		s.pos = sa.pos.lerp(sb.pos, t) if sa else sb.pos
+		s.radius = sb.radius
 
 
 ## When a snapshot arrived, and how far its server time was ahead of then.

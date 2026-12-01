@@ -23,14 +23,32 @@ const DISCONNECTED_ALPHA := 0.3
 
 ## Shows seat [param id]'s [param card], or an empty slot if it's null.
 func show_card(id: int, card: GameView.Card) -> void:
-	_card.visible = card != null
-	if not card:
+	var shown := card != null
+	if _card.visible != shown:
+		_card.visible = shown
+	if not shown:
 		return
-	_icon.color = Palette.player_color(id)
-	_icon.modulate.a = DISCONNECTED_ALPHA if card.disconnected else 1.0
-	_disconnected.visible = card.disconnected
-	_name.text = NAME_TEXT % id
-	_bar.max_value = card.max_health
-	_bar.value = card.health
-	_bar.theme_type_variation = READY_BAR if card.ready else &""
-	_status.text = card.status_text
+	var color := Palette.player_color(id)
+	if _icon.color != color:
+		_icon.color = color
+	var alpha := DISCONNECTED_ALPHA if card.disconnected else 1.0
+	if _icon.modulate.a != alpha:
+		_icon.modulate.a = alpha
+	if _disconnected.visible != card.disconnected:
+		_disconnected.visible = card.disconnected
+	var label := NAME_TEXT % id
+	if _name.text != label:
+		_name.text = label
+	_show_bar(card)
+
+
+func _show_bar(card: GameView.Card) -> void:
+	if _bar.max_value != card.max_health:
+		_bar.max_value = card.max_health
+	if _bar.value != card.health:
+		_bar.value = card.health
+	var bar_variation := READY_BAR if card.ready else &""
+	if _bar.theme_type_variation != bar_variation:
+		_bar.theme_type_variation = bar_variation
+	if _status.text != card.status_text:
+		_status.text = card.status_text

@@ -174,3 +174,44 @@ func test_without_a_live_connection_the_hud_shows_no_ping() -> void:
 	var known := ClientState.new(false, 0.0, Client.INPUT_ACTIONS.size())
 	known.ping_measured(1.0, 30.0)
 	assert_str(known.view(1.0, false).ping_text).is_empty()
+
+
+func test_cached_view_updates_per_frame_fields_and_rebuilds_on_lobby_changes() -> void:
+	var known := ClientState.new(false, 0.0, Client.INPUT_ACTIONS.size())
+	known.welcomed(2, 0.0)
+	known.lobby_received(_lobby(LobbyState.Phase.RUN, [_seat(1), _seat(2)]))
+	var first_snap := _run_snapshot(10, GameTime.ticks(5.0), 2, 3)
+	assert_bool(known.snapshot_received(SnapshotCodec.pack(first_snap), 1.0, 1.0)).is_true()
+	known.update(1.0, GameTime.TICK_SEC)
+	var first := known.view(1.0, true)
+	assert_int(first.card(2).health).is_equal(3)
+	assert_str(first.timer_text).is_equal("0:05")
+	# New snapshot with unchanged lobby/connection exercises the cached-view fast path.
+	var next_snap := _run_snapshot(11, GameTime.ticks(3.0), 2, 1)
+	var next_at := 1.0 + GameTime.TICK_SEC
+	assert_bool(known.snapshot_received(SnapshotCodec.pack(next_snap), next_at, next_at)).is_true()
+	known.update(next_at + 1.0, GameTime.TICK_SEC)
+	var cached := known.view(next_at + 1.0, true)
+	assert_object(cached).is_same(first)
+	assert_int(cached.card(2).health).is_equal(1)
+	assert_str(cached.timer_text).is_equal("0:03")
+	var disconnected := known.view(next_at + 1.1, false)
+	assert_bool(disconnected.card(2).disconnected).is_true()
+	assert_str(disconnected.notice).is_equal(GameView.RECONNECTING_TEXT)
+	var shifted := _lobby(LobbyState.Phase.RUN, [_seat(1)])
+	shifted.you = 1
+	known.lobby_received(shifted)
+	var renumbered := known.view(next_at + 1.2, true)
+	assert_int(renumbered.my_id).is_equal(1)
+	assert_int(renumbered.cards.size()).is_equal(1)
+
+
+func _run_snapshot(tick: int, ticks_left: int, seat_id: int, health: int) -> Snapshot:
+	var snap := Snapshot.new()
+	snap.tick = tick
+	snap.run_ticks_left = ticks_left
+	var p := Snapshot.Player.new()
+	p.id = seat_id
+	p.health = health
+	snap.players.append(p)
+	return snap

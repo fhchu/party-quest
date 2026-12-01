@@ -36,13 +36,18 @@ func _ready() -> void:
 
 
 func show_state(view: GameView) -> void:
-	visible = view.in_lobby
+	if visible != view.in_lobby:
+		visible = view.in_lobby
 	if not visible:
 		return
-	_gold.text = view.gold_text
-	_timer.text = view.timer_text
-	_fps.text = view.fps_text
-	_ping.text = view.ping_text
+	if _gold.text != view.gold_text:
+		_gold.text = view.gold_text
+	if _timer.text != view.timer_text:
+		_timer.text = view.timer_text
+	if _fps.text != view.fps_text:
+		_fps.text = view.fps_text
+	if _ping.text != view.ping_text:
+		_ping.text = view.ping_text
 	var prompts := view.prompts
 	var slot_1 := view.item_slot(0)
 	var slot_2 := view.item_slot(1)
