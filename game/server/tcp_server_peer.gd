@@ -87,7 +87,7 @@ func _drop(id: int) -> void:
 	_conns[id].tcp.disconnect_from_host()
 	_conns.erase(id)
 	# Godot logs an error for each packet from a peer it no longer lists.
-	_incoming.assign(_incoming.filter(func(p: Packet) -> bool: return p.from != id))
+	_drop_incoming_from(id)
 	peer_disconnected.emit(id)
 
 

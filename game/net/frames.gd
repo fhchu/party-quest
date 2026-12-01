@@ -61,21 +61,32 @@ class Reader:
 	## Set by a bad length. Nothing after it can be trusted.
 	var failed := false
 	var _buf := PackedByteArray()
+	var _read_pos := 0
 
 	func feed(bytes: PackedByteArray) -> void:
 		_buf.append_array(bytes)
 
 	## The next whole frame, or an empty array if it hasn't all arrived.
 	func next() -> PackedByteArray:
-		if failed or _buf.size() < LENGTH_SIZE:
+		var available := _buf.size() - _read_pos
+		if failed or available < LENGTH_SIZE:
 			return PackedByteArray()
-		var size := _buf.decode_u32(0)
+		var size := _buf.decode_u32(_read_pos)
 		if size == 0 or size > MAX_FRAME:
 			failed = true
 			return PackedByteArray()
-		var end := LENGTH_SIZE + size
+		var end := _read_pos + LENGTH_SIZE + size
 		if _buf.size() < end:
 			return PackedByteArray()
-		var frame := _buf.slice(LENGTH_SIZE, end)
-		_buf = _buf.slice(end)
+		var frame := _buf.slice(_read_pos + LENGTH_SIZE, end)
+		_read_pos = end
+		_compact()
 		return frame
+
+	func _compact() -> void:
+		if _read_pos == _buf.size():
+			_buf.clear()
+			_read_pos = 0
+		elif _read_pos * 2 >= _buf.size():
+			_buf = _buf.slice(_read_pos)
+			_read_pos = 0

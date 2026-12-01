@@ -156,6 +156,7 @@ const CHUNK_HEADER := CHUNK_LENGTH_AT + LENGTH_SIZE
 
 var _js: JavaScriptObject
 var _handle := 0
+var _drain_expr := ""
 
 
 ## Whether this browser has WebTransport. Always false off the web.
@@ -167,7 +168,7 @@ static func is_supported() -> bool:
 
 func _poll_transport() -> void:
 	# An ArrayBuffer comes back from eval as a PackedByteArray.
-	var inbox: Variant = JavaScriptBridge.eval("pqTransport.drain(%d)" % _handle, true)
+	var inbox: Variant = JavaScriptBridge.eval(_drain_expr, true)
 	if inbox is PackedByteArray:
 		_read_inbox(inbox, _now())
 
@@ -196,6 +197,7 @@ func connect_to(url: String, cert_hash_url: String) -> Error:
 	}), true)
 	_js = JavaScriptBridge.get_interface("pqTransport")
 	_handle = int(_js.open(url, cert_hash_url, DATAGRAM_BUDGET))
+	_drain_expr = "pqTransport.drain(%d)" % _handle
 	return OK
 
 

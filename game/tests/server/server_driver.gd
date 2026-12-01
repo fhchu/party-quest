@@ -5,7 +5,7 @@ extends RefCounted
 ## server polls before each tick, and [method until] polls the clients.
 
 const Net := preload("res://net/net.gd")
-const Snapshot := preload("res://net/snapshot.gd")
+const SnapshotCodec := preload("res://net/snapshot_codec.gd")
 const Protocol := preload("res://net/protocol.gd")
 const Server := preload("res://server/server.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
@@ -66,7 +66,10 @@ func join(session: String, build_id := Protocol.build_id(),
 	c.net = root.get_node("Net")
 	c.net.welcomed.connect(func(id: int) -> void: c.player_id = id)
 	c.net.rejected.connect(func(reason: Protocol.RejectReason) -> void: c.reject_reason = reason)
-	c.net.snapshot_received.connect(func(snap: Snapshot) -> void: c.snapshots.append(snap))
+	c.net.snapshot_received.connect(func(bytes: PackedByteArray) -> void:
+			var snap := SnapshotCodec.unpack(bytes)
+			if snap:
+				c.snapshots.append(snap))
 	c.net.pong_received.connect(func(sent_at: float) -> void: c.pongs.append(sent_at))
 	c.net.lobby_state_received.connect(func(state: LobbyState) -> void: c.lobby = state)
 	# Capturing c here would leak it: c holds api, api holds this lambda.

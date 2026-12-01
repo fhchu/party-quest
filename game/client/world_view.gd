@@ -1,7 +1,7 @@
 extends RefCounted
 ## The world as the client draws it: one snapshot as it arrived, or two
-## blended by the Interpolator. ClientState makes one from each snapshot, so
-## nothing past it depends on the wire format.
+## blended by the Interpolator. ClientState unpacks one from each snapshot's
+## wire bytes, so nothing past it depends on the wire format.
 
 ## [member run_ticks_left] when there's no timer to show.
 const NO_TIMER := -1

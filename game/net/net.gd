@@ -15,7 +15,7 @@ signal level_chosen(peer_id: int, level: int)
 # Server -> client.
 signal welcomed(player_id: int)
 signal rejected(reason: Protocol.RejectReason)
-signal snapshot_received(snap: Snapshot)
+signal snapshot_received(bytes: PackedByteArray)
 signal pong_received(sent_at: float)
 signal lobby_state_received(state: LobbyState)
 
@@ -105,9 +105,7 @@ func reject(reason: int) -> void:
 ## [param data] is packed by snapshot_codec.gd to fit in one datagram.
 @rpc("authority", "unreliable_ordered")
 func snapshot(data: PackedByteArray) -> void:
-	var snap := SnapshotCodec.unpack(data)
-	if snap:
-		snapshot_received.emit(snap)
+	snapshot_received.emit(data)
 
 
 @rpc("authority", "reliable")
