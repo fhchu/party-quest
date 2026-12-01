@@ -19,8 +19,8 @@ var (
 	ErrDisabledItem = errors.New("disabled item")
 )
 
-// firebase is player_login.provider for Firebase UIDs.
-const firebase = "firebase"
+// anonProvider is player_login.provider for first-party anonymous accounts.
+const anonProvider = "anon"
 
 // Run is a finished run, as the game server reports it.
 type Run struct {
@@ -33,7 +33,7 @@ type Run struct {
 
 // Earner is one player's net item changes in a run.
 type Earner struct {
-	FirebaseUID string
+	AccountID string
 	// Items maps an item ID to its net change, never 0.
 	Items map[string]int64
 }
@@ -63,7 +63,7 @@ func (s *Store) RecordRun(ctx context.Context, r Run) (created bool, err error) 
 	}
 
 	for _, e := range r.Earners {
-		playerID, err := playerFor(ctx, tx, e.FirebaseUID, now)
+		playerID, err := playerFor(ctx, tx, e.AccountID, now)
 		if err != nil {
 			return false, err
 		}
@@ -77,13 +77,13 @@ func (s *Store) RecordRun(ctx context.Context, r Run) (created bool, err error) 
 	return true, tx.Commit()
 }
 
-// playerFor returns the player logged in as uid, making the player and its
-// login first if there is none.
-func playerFor(ctx context.Context, tx *sql.Tx, uid, now string) (string, error) {
+// playerFor returns the player logged in as accountID, making the player and
+// its login first if there is none.
+func playerFor(ctx context.Context, tx *sql.Tx, accountID, now string) (string, error) {
 	var id string
 	err := tx.QueryRowContext(ctx, `
 		SELECT player_id FROM player_login WHERE provider = $1 AND subject = $2`,
-		firebase, uid).Scan(&id)
+		anonProvider, accountID).Scan(&id)
 	if !errors.Is(err, sql.ErrNoRows) {
 		return id, err
 	}
@@ -98,7 +98,7 @@ func playerFor(ctx context.Context, tx *sql.Tx, uid, now string) (string, error)
 	}
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO player_login (provider, subject, player_id, created_at)
-		VALUES ($1, $2, $3, $4)`, firebase, uid, id, now)
+		VALUES ($1, $2, $3, $4)`, anonProvider, accountID, id, now)
 	return id, err
 }
 

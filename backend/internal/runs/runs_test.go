@@ -21,8 +21,8 @@ const (
 	token  = "test-game-server-token"
 	runID  = "0192f6a8-0000-7000-8000-000000000001"
 	runID2 = "0192f6a8-0000-7000-8000-000000000002"
-	alice  = "firebase-alice"
-	bob    = "firebase-bob"
+	alice  = "anon-alice"
+	bob    = "anon-bob"
 )
 
 var (
@@ -53,8 +53,8 @@ func newEnv(t *testing.T) env {
 
 func body(id, outcome string, earners map[string]map[string]int64) map[string]any {
 	list := []map[string]any{}
-	for uid, its := range earners {
-		list = append(list, map[string]any{"firebase_uid": uid, "items": its})
+	for id, its := range earners {
+		list = append(list, map[string]any{"account_id": id, "items": its})
 	}
 	return map[string]any{
 		"run_id": id, "outcome": outcome, "started_at": start, "ended_at": end, "earners": list,
@@ -126,7 +126,7 @@ func TestBadBodiesAreRefused(t *testing.T) {
 	unknownField["score"] = 3
 	duplicate := body(runID, "won", nil)
 	duplicate["earners"] = []map[string]any{
-		{"firebase_uid": alice, "items": gold}, {"firebase_uid": alice, "items": gold},
+		{"account_id": alice, "items": gold}, {"account_id": alice, "items": gold},
 	}
 	tests := map[string]any{
 		"run_id not a UUID":      body("run-1", "won", nil),

@@ -17,6 +17,7 @@ import (
 	"game/backend/internal/config"
 	"game/backend/internal/db"
 	"game/backend/internal/httpapi"
+	"game/backend/internal/players"
 	"game/backend/internal/runs"
 	"game/backend/internal/store"
 	"game/backend/items"
@@ -96,7 +97,7 @@ func run(log *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpapi.New(sqlDB, runs.New(st, cfg.GameServerToken)).Handler(),
+		Handler:           httpapi.New(sqlDB, runs.New(st, cfg.GameServerToken), players.New(st)).Handler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 

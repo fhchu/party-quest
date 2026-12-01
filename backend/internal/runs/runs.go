@@ -53,8 +53,8 @@ type submission struct {
 
 // earner is one player's net item changes, keyed by item ID.
 type earner struct {
-	FirebaseUID string           `json:"firebase_uid"`
-	Items       map[string]int64 `json:"items"`
+	AccountID string           `json:"account_id"`
+	Items     map[string]int64 `json:"items"`
 }
 
 // validate checks what the schema can't, or can't report clearly.
@@ -75,10 +75,10 @@ func (s *submission) validate() error {
 	}
 	seen := map[string]bool{}
 	for _, e := range s.Earners {
-		if e.FirebaseUID == "" || seen[e.FirebaseUID] {
-			return errors.New("each earner needs its own firebase_uid")
+		if e.AccountID == "" || seen[e.AccountID] {
+			return errors.New("each earner needs its own account_id")
 		}
-		seen[e.FirebaseUID] = true
+		seen[e.AccountID] = true
 		if len(e.Items) == 0 {
 			return errors.New("each earner needs at least one item")
 		}
@@ -94,7 +94,7 @@ func (s *submission) validate() error {
 func (s *submission) run() store.Run {
 	r := store.Run{ID: s.RunID, Outcome: s.Outcome, StartedAt: s.StartedAt, EndedAt: s.EndedAt}
 	for _, e := range s.Earners {
-		r.Earners = append(r.Earners, store.Earner{FirebaseUID: e.FirebaseUID, Items: e.Items})
+		r.Earners = append(r.Earners, store.Earner{AccountID: e.AccountID, Items: e.Items})
 	}
 	return r
 }
