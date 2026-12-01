@@ -122,9 +122,9 @@ static func unpack(bytes: PackedByteArray) -> Snapshot:
 
 ## Unpacks [param bytes] into caller-provided callbacks without allocating an
 ## intermediate Snapshot. Live and slain units both invoke [param on_unit];
-## slain units arrive with [constant Snapshot.STRUCK_LONG_AGO], 0 windup, and a
-## positive [param fade_ticks_left]. Returns false if [param bytes] don't hold
-## a whole snapshot.
+## slain units arrive with [constant Snapshot.STRUCK_LONG_AGO], 0 windup, and
+## their [code]fade_ticks_left[/code]. Returns false if [param bytes] don't
+## hold a whole snapshot.
 static func unpack_into(bytes: PackedByteArray, on_header: Callable, on_player: Callable,
 		on_unit: Callable, on_projectile: Callable) -> bool:
 	if bytes.size() < HEADER_SIZE:
