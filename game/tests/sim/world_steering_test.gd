@@ -79,7 +79,18 @@ func test_a_charge_goes_straight_through_a_unit_in_its_way() -> void:
 func test_a_box_reaches_out_to_its_corners() -> void:
 	var box := _add_unit(_player().pos)
 	# Half the diagonal of the 16 by 16 UNIT_SIZE: 8 * sqrt(2).
-	assert_float(box.footprint_radius()).is_equal_approx(11.314, 0.001)
+	assert_float(box.footprint_radius).is_equal_approx(11.314, 0.001)
+
+
+func test_footprint_radius_updates_when_collider_is_reassigned() -> void:
+	var d := _add_unit(_player().pos)
+	# Half the diagonal of the 16 by 16 UNIT_SIZE: 8 * sqrt(2).
+	assert_float(d.footprint_radius).is_equal_approx(11.314, 0.001)
+	var circle := CircleShape2D.new()
+	circle.radius = RADIUS
+	d.collider = circle
+	# Circle of RADIUS 8.
+	assert_float(d.footprint_radius).is_equal_approx(8.0, 0.001)
 
 
 func test_it_walks_around_a_unit_in_its_way() -> void:

@@ -104,6 +104,12 @@ var aim_axis := Vector2.ZERO
 var move := Vector2.ZERO
 ## The tick a swing last touched it.
 var struck_tick := NEVER_STRUCK
+## The smallest circle around its hurtbox, in px: how far its edge is from
+## its center, whichever way it faces. Updated when [member collider] changes.
+var footprint_radius := 0.0
+
+var _blocker_pool: Array[RoomPaths.Blocker] = []
+var _active_blockers: Array[RoomPaths.Blocker] = []
 
 
 ## A swing touched it on [param at_tick]. Every unit records the tick; only a
@@ -264,6 +270,15 @@ func _lock_if_ready(target: Actor, rng: RandomNumberGenerator) -> void:
 	attack_ticks_left = attack_interval_ticks
 
 
+func _on_collider_changed() -> void:
+	if not collider:
+		footprint_radius = 0.0
+	elif collider is CircleShape2D:
+		footprint_radius = (collider as CircleShape2D).radius
+	else:
+		footprint_radius = collider.get_rect().size.length() / 2
+
+
 ## Turns toward [param target] and, if it walks, heads for it, around any
 ## of [param others] in the way, steering away from each one inside its
 ## personal space: the closer, the harder. [param next_pos] is where it
@@ -281,7 +296,7 @@ func _chase(target: Actor, others: Array[Unit], paths: RoomPaths, next_pos: Vect
 	for other in others:
 		if other == self:
 			continue
-		var gap := pos.distance_to(other.pos) - footprint_radius() - other.footprint_radius()
+		var gap := pos.distance_to(other.pos) - footprint_radius - other.footprint_radius
 		if gap < personal_space:
 			heading += _away_from(other) * (1.0 - gap / personal_space)
 	move = heading.normalized()
@@ -292,27 +307,46 @@ func _chase(target: Actor, others: Array[Unit], paths: RoomPaths, next_pos: Vect
 ## charging unit's doesn't, and one it's already inside is left to
 ## steering.
 func _walk_goal(target: Actor, others: Array[Unit], paths: RoomPaths) -> Vector2:
-	var blockers: Array[RoomPaths.Blocker] = []
+	if not _is_blocked(target.pos, others):
+		return target.pos
+	_fill_blockers(others)
+	return paths.next_point(pos, target.pos, _active_blockers)
+
+
+## Whether any non-charging unit outside its clearance radius intersects the
+## segment from [member pos] to [param target_pos].
+func _is_blocked(target_pos: Vector2, others: Array[Unit]) -> bool:
 	for other in others:
 		if other == self or other.state == State.CHARGING:
 			continue
-		var blocker := RoomPaths.Blocker.new()
+		var radius := footprint_radius + other.footprint_radius + personal_space
+		var radius_sq := radius * radius
+		if pos.distance_squared_to(other.pos) < radius_sq:
+			continue
+		var nearest := Geometry2D.get_closest_point_to_segment(other.pos, pos, target_pos)
+		if nearest.distance_squared_to(other.pos) < radius_sq:
+			return true
+	return false
+
+
+## Fills [member _active_blockers] with every non-charging unit outside its
+## clearance radius, reusing instances from [member _blocker_pool].
+func _fill_blockers(others: Array[Unit]) -> void:
+	_active_blockers.clear()
+	var count := 0
+	for other in others:
+		if other == self or other.state == State.CHARGING:
+			continue
+		var radius := footprint_radius + other.footprint_radius + personal_space
+		if pos.distance_squared_to(other.pos) < radius * radius:
+			continue
+		if count == _blocker_pool.size():
+			_blocker_pool.append(RoomPaths.Blocker.new())
+		var blocker := _blocker_pool[count]
 		blocker.center = other.pos
-		blocker.radius = footprint_radius() + other.footprint_radius() + personal_space
-		if pos.distance_to(blocker.center) >= blocker.radius:
-			blockers.append(blocker)
-	var in_the_way := blockers.any(func(b: RoomPaths.Blocker) -> bool:
-		var nearest := Geometry2D.get_closest_point_to_segment(b.center, pos, target.pos)
-		return nearest.distance_to(b.center) < b.radius)
-	return paths.next_point(pos, target.pos, blockers) if in_the_way else target.pos
-
-
-## The smallest circle around its hurtbox, in px: how far its edge is from
-## its center, whichever way it faces.
-func footprint_radius() -> float:
-	if collider is CircleShape2D:
-		return (collider as CircleShape2D).radius
-	return collider.get_rect().size.length() / 2
+		blocker.radius = radius
+		_active_blockers.append(blocker)
+		count += 1
 
 
 ## The unit vector from [param other] to it. On top of each other, the two

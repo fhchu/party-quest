@@ -181,13 +181,16 @@ static func step(world: WorldState) -> void:
 	# after, so a unit's turn that swings a corner into a wall is caught too.
 	# Every unit steps before any moves, so each sees the others where they
 	# were at the start of the tick, whatever their order.
+	var living: Array[Player] = []
+	if not world.units.is_empty():
+		living = _living_players(world)
 	var offsets: Array[Vector2] = []
 	var pushed: Array[bool] = []
 	var firing: Array[bool] = []
 	for d in world.units:
 		offsets.append(d.offset_this_tick())
 		pushed.append(d.is_pushed())
-		var target := _nearest_living_player(world, d.pos)
+		var target := _nearest_living_player(living, d.pos)
 		firing.append(d.step(target, world.units, world.room.paths, world.rng))
 	for i in world.units.size():
 		var d := world.units[i]
@@ -359,18 +362,30 @@ static func _push(world: WorldState, actor: Actor, offset: Vector2, ticks: int) 
 		world.walls.move(actor, offset, true)
 
 
-## The living player nearest [param pos], by distance rounded down to
-## [member WorldData.target_distance_step], ties going to the lower
-## seat; null if nobody is alive. Dropped players count.
-static func _nearest_living_player(world: WorldState, pos: Vector2) -> Player:
-	var nearest: Player = null
-	var nearest_steps := 0
+## Every living player in [param world], ordered by ascending seat ID.
+## Dropped players count.
+static func _living_players(world: WorldState) -> Array[Player]:
 	var ids := world.players.keys()
 	ids.sort()
+	var out: Array[Player] = []
 	for id: int in ids:
-		var p := world.players[id]
-		if p.is_downed():
-			continue
+		var p: Player = world.players[id]
+		if not p.is_downed():
+			out.append(p)
+	return out
+
+
+## The living player in [param living] nearest [param pos], by distance
+## rounded down to [member WorldData.target_distance_step], ties going to
+## the earlier entry (lower seat); null if [param living] is empty.
+static func _nearest_living_player(living: Array[Player], pos: Vector2) -> Player:
+	if living.is_empty():
+		return null
+	if living.size() == 1:
+		return living[0]
+	var nearest: Player = null
+	var nearest_steps := 0
+	for p in living:
 		var steps := floori(pos.distance_to(p.pos) / WorldState.data.target_distance_step)
 		if not nearest or steps < nearest_steps:
 			nearest = p

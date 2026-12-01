@@ -48,6 +48,19 @@ func test_blockers_are_forgotten_after_each_query() -> void:
 	assert_vector(paths.next_point(_cell(1, 2), _cell(8, 2), [])).is_equal(_cell(2, 2))
 
 
+func test_repeated_queries_with_overlapping_blockers_leave_no_cells_solid() -> void:
+	var overlapping: Array[RoomPaths.Blocker] = [
+		_blocker(_cell(2, 2), CELL),
+		_blocker(_cell(2, 2), CELL * 1.5),
+		_blocker(_cell(3, 2), CELL),
+	]
+	var around := paths.next_point(_cell(1, 2), _cell(8, 2), overlapping)
+	assert_float(around.distance_to(_cell(2, 2))).is_greater_equal(CELL)
+	var single: Array[RoomPaths.Blocker] = [_blocker(_cell(5, 2), CELL)]
+	assert_vector(paths.next_point(_cell(1, 2), _cell(8, 2), single)).is_equal(_cell(2, 2))
+	assert_vector(paths.next_point(_cell(1, 2), _cell(8, 2), [])).is_equal(_cell(2, 2))
+
+
 ## A circle in each of the floor's six cells down column [param x].
 func _wall_of_circles_down_column(x: int) -> Array[RoomPaths.Blocker]:
 	var out: Array[RoomPaths.Blocker] = []
