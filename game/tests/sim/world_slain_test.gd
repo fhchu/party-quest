@@ -3,7 +3,6 @@ extends "res://tests/sim/world_fixture.gd"
 ## fade lifetime, frozen worlds, and room transitions.
 
 const RoomPlan := preload("res://sim/room_plan.gd")
-const Snapshot := preload("res://net/snapshot.gd")
 const WorldSnapshot := preload("res://sim/world_snapshot.gd")
 
 ## Fade length pinned for these tests: longer than PINNED_DATA.knockback_ticks (6).
@@ -25,10 +24,10 @@ func test_a_slain_unit_leaves_combat_immediately_and_fades_with_knockback() -> v
 	assert_int(world.slain.size()).is_equal(1)
 	assert_int(world.slain[0].fade_ticks_left).is_equal(10)
 	var snap := WorldSnapshot.of(world)
-	assert_int(snap.units.size()).is_equal(1)
-	assert_int(snap.units[0].id).is_equal(enemy.id)
-	assert_float(snap.units[0].fade_ticks_left).is_equal(10.0)
-	assert_int(snap.units[0].ticks_since_struck).is_equal(Snapshot.STRUCK_LONG_AGO)
+	assert_array(snap.units).is_empty()
+	assert_int(snap.slain.size()).is_equal(1)
+	assert_int(snap.slain[0].id).is_equal(enemy.id)
+	assert_float(snap.slain[0].fade_ticks_left).is_equal(10.0)
 	# knockback_ticks 6 moves it east by knockback_px 24.
 	_advance(6)
 	assert_vector(world.slain[0].pos).is_equal_approx(
@@ -41,7 +40,7 @@ func test_a_slain_unit_leaves_combat_immediately_and_fades_with_knockback() -> v
 	assert_int(world.slain[0].fade_ticks_left).is_equal(1)
 	WorldSimulator.step(world)
 	assert_array(world.slain).is_empty()
-	assert_array(WorldSnapshot.of(world).units).is_empty()
+	assert_array(WorldSnapshot.of(world).slain).is_empty()
 
 
 func test_a_slain_unit_never_deals_contact_damage_while_fading() -> void:

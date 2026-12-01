@@ -45,9 +45,15 @@ func _full_snapshot() -> Snapshot:
 	WorldSimulator.set_connected(w, 2, false)
 	var snap := WorldSnapshot.of(w)
 	snap.units[0].charge_windup_ticks_left = 1
-	snap.units[0].fade_ticks_left = 7
 	# Town's units are all the first unit type; the last one's number isn't 0.
 	snap.units[0].unit_type = Units.UNITS.types.size() - 1
+	var slain := Snapshot.SlainUnit.new()
+	slain.id = 99
+	slain.pos = Vector2(30.25, 40.5)
+	slain.facing = Vector2.from_angle(2.0)
+	slain.unit_type = Units.UNITS.types.size() - 1
+	slain.fade_ticks_left = 7
+	snap.slain.append(slain)
 	snap.run_ticks_left = RUN_TICKS_LEFT
 	snap.layout_number = LobbyState.BYTE_VALUES - 1
 	snap.door_bits = RoomShape.door_bits([Direction.Cardinal.NORTH, Direction.Cardinal.WEST])
@@ -76,9 +82,36 @@ func test_round_trip_keeps_every_field() -> void:
 	assert_int(back.units.size()).is_equal(snap.units.size())
 	for i in snap.units.size():
 		_assert_unit_kept(back.units[i], snap.units[i])
+	assert_int(back.slain.size()).is_equal(snap.slain.size())
+	for i in snap.slain.size():
+		_assert_slain_kept(back.slain[i], snap.slain[i])
 	assert_int(back.projectiles.size()).is_equal(snap.projectiles.size())
 	for i in snap.projectiles.size():
 		_assert_shot_kept(back.projectiles[i], snap.projectiles[i])
+
+
+func test_empty_snapshot_round_trips() -> void:
+	var snap := Snapshot.new()
+	snap.tick = 42
+	var bytes := SnapshotCodec.pack(snap)
+	assert_int(bytes.size()).is_equal(SnapshotCodec.HEADER_SIZE)
+	var back := SnapshotCodec.unpack(bytes)
+	assert_int(back.tick).is_equal(42)
+	assert_array(back.players).is_empty()
+	assert_array(back.units).is_empty()
+	assert_array(back.slain).is_empty()
+	assert_array(back.projectiles).is_empty()
+
+
+func test_consecutive_packs_of_shrinking_snapshots_keep_exact_size() -> void:
+	var full := _full_snapshot()
+	var full_bytes := SnapshotCodec.pack(full)
+	var small := Snapshot.new()
+	small.tick = full.tick + 1
+	var small_bytes := SnapshotCodec.pack(small)
+	assert_int(small_bytes.size()).is_equal(SnapshotCodec.HEADER_SIZE)
+	assert_int(full_bytes.size()).is_greater(small_bytes.size())
+	assert_int(SnapshotCodec.unpack(small_bytes).tick).is_equal(small.tick)
 
 
 func _assert_player_kept(b: Snapshot.Player, a: Snapshot.Player) -> void:
@@ -97,6 +130,13 @@ func _assert_unit_kept(b: Snapshot.Unit, a: Snapshot.Unit) -> void:
 	assert_float(absf(b.facing.angle_to(a.facing))).is_less_equal(SnapshotCodec.FACING_STEP / 2)
 	assert_int(b.ticks_since_struck).is_equal(a.ticks_since_struck)
 	assert_float(b.charge_windup_ticks_left).is_equal(a.charge_windup_ticks_left)
+	assert_int(b.unit_type).is_equal(a.unit_type)
+
+
+func _assert_slain_kept(b: Snapshot.SlainUnit, a: Snapshot.SlainUnit) -> void:
+	assert_int(b.id).is_equal(a.id)
+	assert_vector(b.pos).is_equal_approx(a.pos, TOLERANCE)
+	assert_float(absf(b.facing.angle_to(a.facing))).is_less_equal(SnapshotCodec.FACING_STEP / 2)
 	assert_float(b.fade_ticks_left).is_equal(a.fade_ticks_left)
 	assert_int(b.unit_type).is_equal(a.unit_type)
 
@@ -156,6 +196,7 @@ func test_truncated_bytes_unpack_to_nothing() -> void:
 func test_bytes_cut_inside_the_players_unpack_to_nothing() -> void:
 	var snap := _full_snapshot()
 	snap.units.clear()
+	snap.slain.clear()
 	snap.projectiles.clear()
 	var bytes := SnapshotCodec.pack(snap)
 	for size in range(SnapshotCodec.HEADER_SIZE, bytes.size()):

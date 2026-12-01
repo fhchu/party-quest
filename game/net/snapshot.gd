@@ -33,6 +33,7 @@ var room_cleared := false
 var graphics_seed := 0
 var players: Array[Player] = []
 var units: Array[Unit] = []
+var slain: Array[SlainUnit] = []
 var projectiles: Array[Projectile] = []
 ## How many bytes it arrived in; 0 if it wasn't unpacked from the wire.
 var packed_size := 0
@@ -65,7 +66,17 @@ class Unit:
 	## While its aim is locked for a charge, the ticks until it charges;
 	## else 0.
 	var charge_windup_ticks_left := 0.0
-	## While slain and fading out, the ticks left until it disappears; else 0.
+
+
+class SlainUnit:
+	## Unique within its world, kept from the unit it came from so clients
+	## blend across the death tick.
+	var id := 0
+	var pos := Vector2.ZERO
+	var facing := Vector2.DOWN
+	## Its number in shared/data/units.tres.
+	var unit_type := 0
+	## Ticks left until it disappears.
 	var fade_ticks_left := 0.0
 
 
