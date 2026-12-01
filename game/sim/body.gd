@@ -8,7 +8,10 @@ const Body := preload("res://sim/body.gd")
 ## The center of its collider.
 var pos := Vector2.ZERO
 ## Placed by [method collider_transform].
-var collider: Shape2D
+var collider: Shape2D:
+	set(value):
+		collider = value
+		_on_collider_changed()
 
 
 ## Straight from [param from] to [param point], or along [param fallback]
@@ -36,3 +39,8 @@ func touches_body(other: Body) -> bool:
 ## How far it means to move this tick, in px.
 func offset_this_tick() -> Vector2:
 	return Vector2.ZERO
+
+
+## Called whenever [member collider] is assigned.
+func _on_collider_changed() -> void:
+	pass

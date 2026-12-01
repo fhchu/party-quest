@@ -3,6 +3,7 @@ extends RefCounted
 ## floor is the grid's whole region, so walls never need marking.
 
 var _grid := AStarGrid2D.new()
+var _marked: Array[Vector2i] = []
 
 
 ## [param floor_area] must be a whole number of [param cell_size] cells each way.
@@ -23,14 +24,15 @@ func _init(floor_area: Rect2, cell_size: float) -> void:
 func next_point(from: Vector2, to: Vector2, blockers: Array[Blocker]) -> Vector2:
 	var start := _cell_of(from)
 	var goal := _cell_of(to)
-	var marked: Array[Vector2i] = []
+	_marked.clear()
 	for blocker in blockers:
-		marked.append_array(_cells_inside(blocker))
-	for cell in marked:
+		_append_cells_inside(blocker)
+	for cell in _marked:
 		_grid.set_point_solid(cell, cell != start and cell != goal)
 	var path := _grid.get_point_path(start, goal)
-	for cell in marked:
+	for cell in _marked:
 		_grid.set_point_solid(cell, false)
+	_marked.clear()
 	return path[1] if path.size() > 1 else to
 
 
@@ -40,18 +42,17 @@ func _cell_of(pos: Vector2) -> Vector2i:
 	return cell.clamp(_grid.region.position, _grid.region.end - Vector2i.ONE)
 
 
-## Every cell whose center is inside [param blocker].
-func _cells_inside(blocker: Blocker) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
+## Appends every cell whose center is inside [param blocker] to [member _marked].
+func _append_cells_inside(blocker: Blocker) -> void:
 	var reach := Vector2.ONE * blocker.radius
 	var low := _cell_of(blocker.center - reach)
 	var high := _cell_of(blocker.center + reach)
+	var radius_sq := blocker.radius * blocker.radius
 	for x in range(low.x, high.x + 1):
 		for y in range(low.y, high.y + 1):
 			var cell := Vector2i(x, y)
-			if _grid.get_point_position(cell).distance_to(blocker.center) < blocker.radius:
-				out.append(cell)
-	return out
+			if _grid.get_point_position(cell).distance_squared_to(blocker.center) < radius_sq:
+				_marked.append(cell)
 
 
 ## A circle no path may enter.
