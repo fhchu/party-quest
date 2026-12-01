@@ -8,8 +8,8 @@
 # commit hook (pass_record); scripts/check.sh --pass-record prints that
 # record for the files now and runs nothing.
 #
-# Needs: godot, go, golangci-lint, gdstyle, shellcheck, gitleaks (see the
-# README).
+# Needs: godot, godot-mono, dotnet, go, golangci-lint, gdstyle, shellcheck,
+# gitleaks (see the README).
 #
 # Also fails a branch that changes more than MAX_CHANGED_LINES lines against
 # BASE (default origin/main; use the parent branch for a stacked branch).
@@ -61,11 +61,18 @@ pass_record() {
 	echo "$tree $merge_base ${SIZE_OK:+size-ok}"
 }
 
+godot="${GODOT_BIN:-godot}"
+godot_mono="${GODOT_MONO_BIN:-godot-mono}"
+dotnet="${DOTNET_BIN:-dotnet}"
+if ! command -v "$dotnet" > /dev/null 2>&1 && [ -x /usr/local/share/dotnet/dotnet ]; then
+	dotnet=/usr/local/share/dotnet/dotnet
+fi
+
 # check_export: exports the web build's pack and checks it kept every data
 # file's values, since the export rewrites them. Run from game/.
 check_export() {
-	godot --headless --path . --export-pack Web "$out/game.pck" > /dev/null 2>&1 &&
-		godot --headless --path . -s res://tools/export_check.gd -- "$out/game.pck"
+	"$godot" --headless --path . --export-pack Web "$out/game.pck" > /dev/null 2>&1 &&
+		"$godot" --headless --path . -s res://tools/export_check.gd -- "$out/game.pck"
 }
 
 # check_warnings: loads every game script with each GDScript warning the
@@ -74,9 +81,9 @@ check_warnings() {
 	local log="$out/warnings.log"
 	# A fresh checkout has no import cache, so the addons' global classes
 	# (GdUnitTestSuite) aren't known until it's built.
-	godot --headless --path . --import > /dev/null 2>&1
-	godot --headless --path . -s res://tools/warnings_check.gd -- --raise > /dev/null 2>&1
-	godot --headless --path . -s res://tools/warnings_check.gd > "$log" 2>&1
+	"$godot" --headless --path . --import > /dev/null 2>&1
+	"$godot" --headless --path . -s res://tools/warnings_check.gd -- --raise > /dev/null 2>&1
+	"$godot" --headless --path . -s res://tools/warnings_check.gd > "$log" 2>&1
 	rm -f override.cfg
 	if grep -A1 "SCRIPT ERROR" "$log"; then
 		return 1
@@ -172,6 +179,15 @@ changed_files() {
 	return "$status"
 }
 
+# check_dotnet: builds every C# project with analyzers and verifies formatting.
+check_dotnet() {
+	local restore_flag=()
+	[ -n "${DOTNET_NO_RESTORE:-}" ] && restore_flag=(--no-restore)
+	"$dotnet" build PartyQuest.sln -nologo ${restore_flag[@]+"${restore_flag[@]}"} &&
+		"$dotnet" format PartyQuest.sln --verify-no-changes --no-restore &&
+		echo "built and formatted"
+}
+
 run_game=1
 run_relay=1
 run_backend=1
@@ -181,7 +197,7 @@ if [ -z "${CI:-}" ] && [ "$check_all" = 0 ]; then
 		run_game=0
 		run_relay=0
 		run_backend=0
-		grep -qE '^game/' <<<"$changed" && run_game=1
+		grep -qE '^(game/|sim-core/|tests-cs/|\.editorconfig$|Directory\.Build\.props$|PartyQuest\.sln$)' <<<"$changed" && run_game=1
 		grep -qE '^relay/' <<<"$changed" && run_relay=1
 		grep -qE '^backend/' <<<"$changed" && run_backend=1
 	fi
@@ -199,6 +215,7 @@ echo "== lint"
 if [ "$run_game" = 1 ]; then
 	start gdstyle "files checked" game gdstyle check --no-color --max-warnings 0 .
 	start godot-warnings "scripts loaded" game check_warnings
+	start dotnet-lint "built and formatted" . check_dotnet
 fi
 # golangci-lint refuses a second copy at once unless allowed to.
 if [ "$run_relay" = 1 ]; then
@@ -222,6 +239,7 @@ start debug-code "no debug code" . check_debug_code
 start bool-asserts "no comparisons" . check_bool_asserts
 start fixed-waits "no fixed waits" . check_fixed_waits
 start mocks "no mocks" . check_mocks
+start sim-boundary "no lobby references in sim" . check_sim_boundary
 
 start limits "limits in order" . check_limits
 # Values copied across files, against deploy/build.env where it holds them.
@@ -242,7 +260,8 @@ fi
 
 if [ "$run_game" = 1 ] || [ "$run_relay" = 1 ] || [ "$run_backend" = 1 ]; then
 	echo "== test"
-	[ "$run_game" = 1 ] && start game "Overall Summary" game ./run-tests.sh
+	[ "$run_game" = 1 ] && start game "Overall Summary" game env GODOT_BIN="$godot_mono" ./run-tests.sh
+	[ "$run_game" = 1 ] && start dotnet-test "Passed!" . "$dotnet" test tests-cs/PartyQuest.Tests.csproj --no-build -nologo
 	# go test prints a line per package; one line for all of them reads better.
 	[ "$run_relay" = 1 ] && start go-test/relay "all passed" relay sh -c 'go test ./... && echo "all passed"'
 	[ "$run_backend" = 1 ] && start go-test/backend "all passed" backend sh -c 'go test ./... && echo "all passed"'
@@ -254,7 +273,7 @@ fi
 # After the tests, which import the project first.
 if [ "$run_game" = 1 ]; then
 	echo "== measure"
-	start snapshot "full lobby" game godot --headless --path . -s res://tools/snapshot_size.gd
+	start snapshot "full lobby" game "$godot_mono" --headless --path . -s res://tools/snapshot_size.gd
 	start export "data files" game check_export
 	finish || exit 1
 fi

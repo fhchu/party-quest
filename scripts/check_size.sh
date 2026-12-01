@@ -25,6 +25,7 @@ size_excludes=(
 	# Tests are easy to review next to the code they check.
 	':(exclude)*_test.go'
 	':(exclude)game/tests'
+	':(exclude)tests-cs'
 	# Binary files have no line count.
 	':(exclude)*.png'
 )

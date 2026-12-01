@@ -17,6 +17,8 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 godot="${GODOT_BIN:-godot}"
+godot_mono="${GODOT_MONO_BIN:-godot-mono}"
+dotnet="${DOTNET_BIN:-dotnet}"
 web_port=8060
 # The relay's own -addr default; check.sh checks they agree.
 relay_port=9080
@@ -76,7 +78,8 @@ if $web; then
 	web_pid=$!
 fi
 
-"$godot" --headless --path game res://server/main.tscn &
+"$dotnet" build game/PartyQuest.csproj -v q || { rm -rf "$tmp"; exit 1; }
+"$godot_mono" --headless --path game res://server/main.tscn &
 game=$!
 # macOS's bash calls an empty array unbound under set -u.
 "$tmp/relay" ${relay_args[@]+"${relay_args[@]}"} &

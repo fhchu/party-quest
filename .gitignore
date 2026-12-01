@@ -44,3 +44,7 @@ known_hosts
 # Local design sketches kept out of git history and copied into worktrees
 # via .worktreeinclude (see .agents/skills/design-sketch/SKILL.md).
 /.sketches/
+
+# C# (.NET) build outputs.
+**/bin/
+**/obj/

@@ -47,6 +47,10 @@ jobs:
             relay/go.sum
             backend/go.sum
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
       - name: Install tools
         run: |
           set -euo pipefail
@@ -60,6 +64,11 @@ jobs:
             "${GODOT_VERSION}-stable"
           unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$bin/godot"
+
+          gh_release godotengine/godot "Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip" \
+            "${GODOT_VERSION}-stable"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip" -d "$HOME/.local/share"
+          ln -sf "$HOME/.local/share/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64/Godot_v${GODOT_VERSION}-stable_mono_linux.x86_64" "$bin/godot-mono"
 
           gh_release atelico/gdstyle gdstyle-x86_64-unknown-linux-gnu.tar.gz "v${GDSTYLE_VERSION}"
           tar -xzf gdstyle-x86_64-unknown-linux-gnu.tar.gz
@@ -85,6 +94,8 @@ jobs:
       - name: Show tool versions
         run: |
           godot --version
+          godot-mono --version
+          dotnet --version
           gdstyle --version
           golangci-lint --version
           shellcheck --version | head -n 2
