@@ -25,13 +25,15 @@ func test_a_room_clears_when_its_condition_is_met_and_stays_cleared() -> void:
 
 func test_entering_a_room_places_units_and_resets_transient_combat_state() -> void:
 	world.projectiles.append(Projectile.new())
+	# Hurt first: lose_health() stops actions, so the swing must start after it.
+	assert_bool(_player().lose_health(1)).is_true()
+	assert_bool(_player().lose_health(1)).is_false()
 	_press()
 	WorldSimulator.step(world)
 	assert_bool(_is_swinging()).is_true()
+	assert_array(world.hit_areas).is_not_empty()
 	_player().push(Vector2(10, 0), 3)
 	assert_bool(_player().is_pushed()).is_true()
-	assert_bool(_player().lose_health(1)).is_true()
-	assert_bool(_player().lose_health(1)).is_false()
 	WorldSimulator.enter_room(world, DataRecords.new_room(true))
 	# new_room(true)'s one enemy.
 	assert_int(world.units.size()).is_equal(1)

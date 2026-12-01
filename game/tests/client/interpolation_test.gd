@@ -8,6 +8,9 @@ const WorldView := preload("res://client/world_view.gd")
 const FRAME_SEC := 1.0 / 60
 ## Any time after the clock started; the delay only looks back from it.
 const NOW := 10.0
+## Smoothing of _clock_offset after a single late snapshot shifts delay_ms()
+## slightly around the nominal rise and fall rates.
+const RATE_TOLERANCE_MS := 5
 
 var interp: Interpolator
 
@@ -72,7 +75,8 @@ func test_delay_grows_at_rise_rate_and_shrinks_at_fall_rate() -> void:
 	at = _feed_steady(interp, tick, half_sec, at)
 	tick += half_sec
 	var expected := roundi(Interpolator.RISE * 0.5 * 1000)
-	assert_int(interp.delay_ms() - earlier).is_between(expected - 5, expected + 5)
+	assert_int(interp.delay_ms() - earlier).is_between(
+			expected - RATE_TOLERANCE_MS, expected + RATE_TOLERANCE_MS)
 	# Advance past TRANSIT_WINDOW_SEC so the late transit expires and target drops.
 	var window := ceili((Interpolator.TRANSIT_WINDOW_SEC + 0.5) * GameTime.TICK_RATE)
 	at = _feed_steady(interp, tick, window, at)
@@ -82,7 +86,8 @@ func test_delay_grows_at_rise_rate_and_shrinks_at_fall_rate() -> void:
 	at = _feed_steady(interp, tick, one_sec, at)
 	tick += one_sec
 	expected = roundi(Interpolator.FALL * 1.0 * 1000)
-	assert_int(earlier - interp.delay_ms()).is_between(expected - 5, expected + 5)
+	assert_int(earlier - interp.delay_ms()).is_between(
+			expected - RATE_TOLERANCE_MS, expected + RATE_TOLERANCE_MS)
 	# Continuing steady settles back to MIN_DELAY_SEC.
 	_feed_steady(interp, tick, ceili(10.0 * GameTime.TICK_RATE), at)
 	assert_int(interp.delay_ms()).is_equal(min_ms)
