@@ -57,9 +57,9 @@ func stop() -> void:
 	_tree.set_multiplayer_poll_enabled(true)
 
 
-## A client that says hello as [param session] once connected. [param lag]
-## delays its connection, as [code]?lag=[/code] does.
-func join(session: String, build_id := Protocol.build_id(),
+## A client that connects as [param account_id] and says hello once connected.
+## [param lag] delays its connection, as [code]?lag=[/code] does.
+func join(account_id: String, build_id := Protocol.build_id(),
 		lag: LagSimulator = null) -> TestClient:
 	var c := TestClient.new()
 	var root := _branch("Client%d_%d" % [_port, _roots.size()], c.api)
@@ -72,11 +72,10 @@ func join(session: String, build_id := Protocol.build_id(),
 	# Capturing c here would leak it: c holds api, api holds this lambda.
 	var net := c.net
 	c.api.connected_to_server.connect(
-			func() -> void: net.hello.rpc_id(
-					MultiplayerPeer.TARGET_PEER_SERVER, build_id, session))
+			func() -> void: net.hello.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, build_id))
 	var peer := TcpClientPeer.new()
 	peer.lag = lag
-	peer.connect_to("127.0.0.1", _port)
+	peer.connect_to("127.0.0.1", _port, account_id)
 	c.api.multiplayer_peer = peer
 	_clients.append(c)
 	return c

@@ -81,7 +81,7 @@ static func all() -> Array[Shot]:
 	shots.append(_shot("rejected_full", "Turned away: lobby full",
 			GameView.only_notice(Client.REJECTED_TEXTS[Protocol.RejectReason.FULL])))
 	shots.append(_shot("rejected_duplicate_session", "Turned away: playing in another tab",
-			GameView.only_notice(Client.REJECTED_TEXTS[Protocol.RejectReason.DUPLICATE_SESSION])))
+			GameView.only_notice(Client.REJECTED_TEXTS[Protocol.RejectReason.DUPLICATE_ACCOUNT])))
 	shots.append(_shot("rejected_version", "Turned away: old version",
 			GameView.only_notice(Client.REJECTED_TEXTS[Protocol.RejectReason.VERSION])))
 	shots.append(_shot("unsupported_browser", "Browser can't run the game",

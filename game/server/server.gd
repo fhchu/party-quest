@@ -3,7 +3,7 @@ extends Node
 ## seats, steps it from client input and broadcasts snapshots and lobby
 ## state.
 ##
-## Clients identify themselves with a session ID kept across reconnects, so a
+## The relay vouches for each connection's account ID on its TCP link, so a
 ## dropped player gets their seat back while the Lobby holds it.
 
 const Lobby := preload("res://server/lobby.gd")
@@ -98,18 +98,19 @@ func start(port := Protocol.GAME_PORT) -> Error:
 	return OK
 
 
-func _on_hello(peer_id: int, build_id: String, session_id: String) -> void:
+func _on_hello(peer_id: int, build_id: String) -> void:
 	if lobby.seat_of_peer(peer_id):
 		return
 	if build_id != Protocol.build_id():
 		_turn_away(peer_id, Protocol.RejectReason.VERSION)
 		return
-	var held := lobby.seat_of_session(session_id)
+	var account_id := (multiplayer.multiplayer_peer as TcpServerPeer).account_id_of(peer_id)
+	var held := lobby.seat_of_account(account_id)
 	if held and held.connection != Seat.Connection.DROPPED:
 		# A reconnect or a duplicated tab. Unseat the old connection so its late
 		# disconnect can't drop the player.
-		_turn_away(held.peer_id, Protocol.RejectReason.DUPLICATE_SESSION)
-	var seat := lobby.join(session_id, peer_id)
+		_turn_away(held.peer_id, Protocol.RejectReason.DUPLICATE_ACCOUNT)
+	var seat := lobby.join(account_id, peer_id)
 	if not seat:
 		_turn_away(peer_id, Protocol.RejectReason.FULL)
 		return

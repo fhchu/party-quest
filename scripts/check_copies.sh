@@ -138,12 +138,15 @@ check_sync() {
 		"$(pick relay/static.go 'noBrotliText = "(.+)\\n"')"
 
 	local kind
-	for kind in RELIABLE:Reliable UNRELIABLE:Unreliable ORDERED:Ordered PEER_ID:PeerID; do
+	for kind in RELIABLE:Reliable UNRELIABLE:Unreliable ORDERED:Ordered PEER_ID:PeerID IDENTITY:Identity; do
 		expect_same "frames.gd's ${kind%%:*} and frames.go's kind${kind#*:}" \
 			"$(pick game/net/frames.gd "^${ws}${kind%%:*} = ([0-9]+),")" \
 			"$(pick relay/frames.go "^${ws}kind${kind#*:} += ([0-9]+)")"
 	done
 	expect_same "MAX_FRAME and maxFrame" "$(pick game/net/frames.gd 'MAX_FRAME := (.+)$')" "$(pick relay/frames.go "^${ws}maxFrame = (.+)$")"
+	expect_same "MAX_IDENTITY_BYTES and maxIdentityBytes" \
+		"$(pick game/net/frames.gd 'MAX_IDENTITY_BYTES := ([0-9]+)')" \
+		"$(pick relay/frames.go "^${ws}maxIdentityBytes = ([0-9]+)")"
 	expect_same "frames.gd's U32_SIZE and frames.go's lengthSize" \
 		"$(pick game/net/frames.gd 'U32_SIZE := ([0-9]+)')" "$(pick relay/frames.go "^${ws}lengthSize = ([0-9]+)")"
 

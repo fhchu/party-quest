@@ -5,7 +5,7 @@ extends Node
 ## the calls meant for it and re-emits them as signals.
 
 # Client -> server.
-signal hello_received(peer_id: int, build_id: String, session_id: String)
+signal hello_received(peer_id: int, build_id: String)
 signal input_received(
 		peer_id: int, move: Vector2, press_counters: PackedByteArray, held_bits: int)
 signal ping_received(peer_id: int, sent_at: float)
@@ -58,8 +58,8 @@ func send_input(move: Vector2, press_counts: PackedInt32Array, held_bits: int) -
 
 ## [param build_id] is the sender's [method Protocol.build_id].
 @rpc("any_peer", "reliable")
-func hello(build_id: String, session_id: String) -> void:
-	hello_received.emit(multiplayer.get_remote_sender_id(), build_id, session_id)
+func hello(build_id: String) -> void:
+	hello_received.emit(multiplayer.get_remote_sender_id(), build_id)
 
 
 ## [param packed_input] is packed by input_codec.gd.

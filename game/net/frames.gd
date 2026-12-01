@@ -7,6 +7,7 @@ extends RefCounted
 ## RELIABLE, UNRELIABLE  payload = a Godot packet
 ## ORDERED               payload = sequence u32, a Godot packet
 ## PEER_ID               payload = peer ID u32; the server's first frame
+## IDENTITY              payload = UTF-8 account ID; the relay's first frame
 ## [/codeblock]
 
 ## The values are on the wire, so they're spelled out.
@@ -15,11 +16,14 @@ enum Kind {
 	UNRELIABLE = 1,
 	ORDERED = 2,
 	PEER_ID = 3,
+	IDENTITY = 4,
 }
 
 ## A longer claimed length drops the peer, so a bad length can't use up
 ## memory. Real frames are far smaller.
 const MAX_FRAME := 1 << 16
+## Longest account ID accepted in an IDENTITY frame, in UTF-8 bytes.
+const MAX_IDENTITY_BYTES := 128
 
 # Sizes in bytes, from the layout above.
 const KIND_SIZE := 1

@@ -42,7 +42,7 @@ func test_a_town_drop_frees_the_seat_at_once() -> void:
 	d.join("b")
 	d.lobby.drop(a)
 	d.step()
-	assert_object(d.lobby.seat_of_session("a")).is_null()
+	assert_object(d.lobby.seat_of_account("a")).is_null()
 	assert_int(d.lobby.world.players.size()).is_equal(1)
 
 
@@ -81,12 +81,12 @@ func test_a_run_drop_is_held_until_town() -> void:
 	var a := d.start_with(["a", "b"])[0]
 	d.lobby.drop(a)
 	d.step(GameTime.TICK_RATE)
-	assert_object(d.lobby.seat_of_session("a")).is_same(a)
+	assert_object(d.lobby.seat_of_account("a")).is_same(a)
 	assert_bool(d.lobby.world.players[a.player_id].connected).is_false()
 	d.lobby.end_run(WorldState.Outcome.LOST)
 	d.finish_result()
 	d.step()
-	assert_object(d.lobby.seat_of_session("a")).is_null()
+	assert_object(d.lobby.seat_of_account("a")).is_null()
 
 
 func test_rejoining_mid_run_gets_the_character_back() -> void:
@@ -170,7 +170,7 @@ func test_the_wait_starts_when_the_last_seat_frees() -> void:
 	var a := d.join("a")
 	d.lobby.drop(a)
 	d.step()
-	assert_object(d.lobby.seat_of_session("a")).is_null()
+	assert_object(d.lobby.seat_of_account("a")).is_null()
 	assert_bool(d.lobby.is_abandoned(d.now + EXIT_MSEC - LobbyDriver.TICK_MSEC)).is_false()
 	assert_bool(d.lobby.is_abandoned(d.now + EXIT_MSEC + 1)).is_true()
 

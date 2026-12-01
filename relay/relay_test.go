@@ -51,11 +51,16 @@ func fakeGame(t *testing.T) (addr string, closed chan struct{}) {
 			}
 			go func() {
 				defer func() { conn.Close(); closed <- struct{}{} }()
+				r := bufio.NewReader(conn)
+				first, err := readFrame(r)
+				if err != nil || first[0] != kindIdentity {
+					t.Errorf("fake game server: first frame = %v, %v; want identity", first, err)
+					return
+				}
 				if err := writeFrame(conn, peerIDFrame(42)); err != nil {
 					t.Errorf("fake game server: %v", err)
 					return
 				}
-				r := bufio.NewReader(conn)
 				for {
 					frame, err := readFrame(r)
 					if err != nil || writeFrame(conn, frame) != nil {
@@ -80,6 +85,11 @@ func dialRelay(t *testing.T, gameAddr string) *webtransport.Session {
 // startRelay serves the relay on a free local UDP port until the test ends.
 func startRelay(t *testing.T, gameAddr string) net.Addr {
 	t.Helper()
+	return startRelayWithGateway(t, gameAddr, nil)
+}
+
+func startRelayWithGateway(t *testing.T, gameAddr string, gw *gateway) net.Addr {
+	t.Helper()
 	cert, _, err := selfSignedCert()
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +98,7 @@ func startRelay(t *testing.T, gameAddr string) net.Addr {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := newServer(&tls.Config{Certificates: []tls.Certificate{cert}}, gameAddr, checkOrigin(nil))
+	server := newServer(&tls.Config{Certificates: []tls.Certificate{cert}}, gameAddr, checkOrigin(nil), gw)
 	// Serve returns an error once the cleanup closes the server.
 	go func() { _ = server.Serve(conn) }()
 	t.Cleanup(func() { server.Close() })
@@ -305,5 +315,80 @@ func TestReadFrameRejectsBadLengths(t *testing.T) {
 	}
 	if _, err := readFrame(bytes.NewReader(nil)); !errors.Is(err, io.EOF) {
 		t.Errorf("empty: err = %v, want EOF", err)
+	}
+}
+
+func TestRelayVerifiesTicketAndVouchesIdentity(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	gotIdentity := make(chan string, 1)
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		frame, err := readFrame(bufio.NewReader(conn))
+		if err == nil && frame[0] == kindIdentity {
+			gotIdentity <- string(frame[1:])
+		}
+		_ = writeFrame(conn, peerIDFrame(1))
+	}()
+
+	backend := fakeBackend(t, nil, nil)
+	s := newSigner([]byte("relay-ticket-secret"))
+	gw := newGateway(backend.URL, s, true, nil)
+	addr := startRelayWithGateway(t, ln.Addr().String(), gw)
+
+	client := &webtransport.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		QUICConfig:      &quic.Config{EnableDatagrams: true, EnableStreamResetPartialDelivery: true},
+	}
+	t.Cleanup(func() { client.Close() })
+	ctx, cancel := context.WithTimeout(context.Background(), testWait)
+	defer cancel()
+
+	t.Run("missing ticket is refused", func(t *testing.T) {
+		if _, _, err := client.Dial(ctx, "https://"+addr.String()+"/game", nil); err == nil {
+			t.Fatal("connected without ticket, want refused")
+		}
+	})
+	t.Run("valid ticket vouches account ID on TCP", func(t *testing.T) {
+		ticket := s.signTicket("acct-vouched", time.Now())
+		_, sess, err := client.Dial(ctx, "https://"+addr.String()+"/game?ticket="+ticket, nil)
+		if err != nil {
+			t.Fatalf("dial with ticket: %v", err)
+		}
+		defer sess.CloseWithError(0, "")
+		select {
+		case got := <-gotIdentity:
+			if got != "acct-vouched" {
+				t.Fatalf("vouched identity = %q, want acct-vouched", got)
+			}
+		case <-time.After(testWait):
+			t.Fatal("game server never got identity frame")
+		}
+	})
+	t.Run("down backend refuses /game", func(t *testing.T) {
+		backend.Close()
+		ticket := s.signTicket("acct-vouched", time.Now())
+		if _, _, err := client.Dial(ctx, "https://"+addr.String()+"/game?ticket="+ticket, nil); err == nil {
+			t.Fatal("connected while backend is down, want refused")
+		}
+	})
+}
+
+func TestRelayDropsBrowserSendingIdentityFrame(t *testing.T) {
+	r := openRelayed(t)
+	if err := writeFrame(r.stream, identityFrame("spoofed")); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-r.closed:
+	case <-time.After(testWait):
+		t.Fatal("game server connection stayed open after browser sent identity frame")
 	}
 }

@@ -26,6 +26,8 @@ enum Participation {
 ## go with it, like a controller port. Lowered when an earlier lobby seat
 ## is freed.
 var player_id: int
+## The vouched account ID holding this seat.
+var account_id := ""
 ## 0 while DROPPED: no Godot peer has ID 0.
 var peer_id := 0
 var connection := Connection.SILENT

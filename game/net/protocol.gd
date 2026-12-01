@@ -6,7 +6,7 @@ extends RefCounted
 enum RejectReason {
 	VERSION,
 	FULL,
-	DUPLICATE_SESSION,
+	DUPLICATE_ACCOUNT,
 }
 
 ## The project setting that holds the release's build ID.
