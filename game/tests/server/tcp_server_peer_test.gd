@@ -91,8 +91,8 @@ func _send_frame(tcp: StreamPeerTCP, frame: PackedByteArray) -> void:
 	tcp.put_data(raw)
 
 
-func _until(peer: TcpServerPeer, tcp: StreamPeerTCP, cond: Callable) -> bool:
-	var deadline := Time.get_ticks_msec() + 2000
+func _until(peer: TcpServerPeer, tcp: StreamPeerTCP, cond: Callable, timeout := 2.0) -> bool:
+	var deadline := Time.get_ticks_msec() + timeout * 1000
 	while not cond.call():
 		if Time.get_ticks_msec() > deadline:
 			return false

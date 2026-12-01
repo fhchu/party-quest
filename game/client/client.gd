@@ -21,6 +21,7 @@ const Net := preload("res://net/net.gd")
 const Protocol := preload("res://net/protocol.gd")
 const ClientPeer := preload("res://client/client_peer.gd")
 const TcpClientPeer := preload("res://client/tcp_client_peer.gd")
+const WebAuth := preload("res://client/web_auth.gd")
 const WebTransportPeer := preload("res://client/web_transport_peer.gd")
 const Snapshot := preload("res://net/snapshot.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
@@ -56,10 +57,9 @@ const STALE_AFTER_SEC := 3.0
 ## without a welcome. Leaves room for testing with ?lag=3000, where joining
 ## alone waits 3 s (hello and welcome each wait half a round trip).
 const JOIN_TIMEOUT_SEC := 6.0
-## 128 random bits. The ID is all anyone needs to claim a seat, so it mustn't
-## be guessable.
-const SESSION_ID_BYTES := 16
-const SESSION_KEY := "pq_session"
+## 128 random bits for direct desktop TCP connections; web accounts come from
+## the relay's HttpOnly cookie.
+const ACCOUNT_ID_BYTES := 16
 ## The middle line once the server turns this client away, one per
 ## [enum Protocol.RejectReason].
 const REJECTED_TEXTS := {
@@ -77,7 +77,8 @@ var net: Net
 var options: Options
 
 var _url: String
-var _session_id: String
+var _account_id: String
+var _web_auth := WebAuth.new()
 ## Kept so the JavaScript listener stays alive.
 var _visibility_cb: JavaScriptObject
 
@@ -105,7 +106,7 @@ var _input_reader := InputReader.new(INPUT_ACTIONS)
 
 func _ready() -> void:
 	_url = options.url if options.url else _default_url()
-	_session_id = _load_session_id()
+	_account_id = Crypto.new().generate_random_bytes(ACCOUNT_ID_BYTES).hex_encode()
 	_client_state = ClientState.new(
 			options.interp_fixed, options.interp_sec, INPUT_ACTIONS.size())
 	if OS.has_feature("web"):
@@ -134,6 +135,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var now := _now()
+	if _state == State.CONNECTING and _web_auth.is_pending():
+		var reply := _web_auth.poll()
+		if reply:
+			_on_web_auth(reply)
 	# A change goes out at once instead of waiting up to a tick.
 	if _state == State.PLAYING and (
 			_read_move() != _sent_move or _read_held_bits() != _sent_held_bits):
@@ -175,25 +180,6 @@ func _show_debug() -> void:
 		debug.page_loaded(_now(), JavaScriptBridge.get_interface("performance").now())
 
 
-## On web the ID is kept in localStorage, so reopening the game in the same
-## browser rejoins as the same player, and a second tab claims the first
-## one's seat.
-func _load_session_id() -> String:
-	var fresh := Crypto.new().generate_random_bytes(SESSION_ID_BYTES).hex_encode()
-	if not OS.has_feature("web"):
-		return fresh
-	# Storage can throw; then every load gets a fresh ID.
-	var stored := str(JavaScriptBridge.eval(
-			("(() => { try { return localStorage.getItem('%s') || ''; }"
-			+ " catch (e) { return ''; } })()") % SESSION_KEY, true))
-	if stored != "":
-		return stored
-	JavaScriptBridge.eval(
-			("(() => { try { localStorage.setItem('%s', '%s'); }"
-			+ " catch (e) {} })()") % [SESSION_KEY, fresh], true)
-	return fresh
-
-
 func _default_url() -> String:
 	if not OS.has_feature("web"):
 		return "tcp://127.0.0.1:%d" % Protocol.GAME_PORT
@@ -204,6 +190,15 @@ func _default_url() -> String:
 	if location.protocol == "https:":
 		return "https://%s%s" % [location.host, Protocol.GAME_PATH]
 	return "https://%s:%d%s" % [location.hostname, Protocol.RELAY_PORT, Protocol.GAME_PATH]
+
+
+## The relay's GET /api/me URL, matching the page's scheme (http on local
+## self-signed dev, https in production and LAN).
+func _me_url() -> String:
+	var is_https: bool = JavaScriptBridge.get_interface("location").protocol == "https:"
+	var scheme := "https" if is_https else "http"
+	var host := _url.trim_prefix("https://").get_slice("/", 0)
+	return "%s://%s%s" % [scheme, host, WebAuth.ME_PATH]
 
 
 ## An http:// page means local testing, where the relay's certificate is
@@ -253,21 +248,33 @@ func _set_state(state: State) -> void:
 func _connect() -> void:
 	_set_state(State.CONNECTING)
 	_client_state.debug.status = "connecting"
-	var peer: ClientPeer
-	var err: Error
 	if OS.has_feature("web"):
 		if not WebTransportPeer.is_supported():
 			# Retrying can't help, so stop with a reason the player can read.
 			_set_state(State.UNSUPPORTED)
 			_client_state.debug.status = UNSUPPORTED_BROWSER_TEXT
 			return
-		peer = WebTransportPeer.new()
-		err = peer.connect_to(_url, _cert_hash_url())
-	else:
-		var address := _url.trim_prefix("tcp://")
-		peer = TcpClientPeer.new()
-		err = peer.connect_to(
-				address.get_slice(":", 0), int(address.get_slice(":", 1)), _session_id)
+		_web_auth.start(_me_url())
+		return
+	var address := _url.trim_prefix("tcp://")
+	var peer := TcpClientPeer.new()
+	var err := peer.connect_to(
+			address.get_slice(":", 0), int(address.get_slice(":", 1)), _account_id)
+	if err != OK:
+		_client_state.debug.status = "connect error: %s" % error_string(err)
+		_schedule_retry()
+		return
+	peer.lag = _new_lag()
+	multiplayer.multiplayer_peer = peer
+
+
+func _on_web_auth(reply: WebAuth.Reply) -> void:
+	if not reply.ok:
+		_client_state.debug.status = "auth error: %d" % reply.status
+		_schedule_retry()
+		return
+	var peer := WebTransportPeer.new()
+	var err := peer.connect_to("%s?ticket=%s" % [_url, reply.ticket], _cert_hash_url())
 	if err != OK:
 		_client_state.debug.status = "connect error: %s" % error_string(err)
 		_schedule_retry()
@@ -315,6 +322,7 @@ func _on_lost() -> void:
 
 
 func _schedule_retry() -> void:
+	_web_auth.cancel()
 	_set_state(State.RETRY_WAIT)
 	_retry_at = _now() + _retry_delay
 	_retry_delay = minf(_retry_delay * 2, RETRY_MAX_SEC)

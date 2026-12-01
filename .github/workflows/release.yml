@@ -193,6 +193,7 @@ jobs:
         env:
           DEPLOY_TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
           # The secrets deploy/up.sh sends to the server.
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           GAME_SERVER_TOKEN: ${{ secrets.GAME_SERVER_TOKEN }}
           GRAFANA_LOGS_URL: ${{ secrets.GRAFANA_LOGS_URL }}
           GRAFANA_LOGS_USER: ${{ secrets.GRAFANA_LOGS_USER }}

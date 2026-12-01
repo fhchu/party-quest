@@ -117,10 +117,17 @@ check_sync() {
 	expect_contains "BUILD_ID_SETTING's key" deploy/stamp-build.sh "line=\"$(pick game/net/protocol.gd 'BUILD_ID_SETTING := "[^/]+/(.+)"')="
 
 	expect_same "GAME_PATH and gamePath" "$(pick game/net/protocol.gd 'GAME_PATH := "(.+)"')" "$(pick relay/main.go 'gamePath = "(.+)"')"
+	expect_same "ME_PATH and mePath" "$(pick game/client/web_auth.gd 'ME_PATH := "(.+)"')" "$(pick relay/gateway.go 'mePath = "(.+)"')"
 	expect_same "GAME_PORT and the relay's -game default" "$(pick game/net/protocol.gd 'GAME_PORT := ([0-9]+)')" \
 		"$(pick relay/main.go '"game", "127\.0\.0\.1:([0-9]+)"')"
 	expect_same "GAME_PORT and compose.yaml's relay -game port" "$(pick game/net/protocol.gd 'GAME_PORT := ([0-9]+)')" \
 		"$(pick deploy/compose.yaml '-game=game:([0-9]+)')"
+	local backend_port
+	backend_port="$(pick backend/internal/config/config.go 'defaultAddr = ":([0-9]+)"')"
+	expect_same "backend defaultAddr and compose.yaml's relay -backend port" "$backend_port" \
+		"$(pick deploy/compose.yaml '-backend=http://backend:([0-9]+)')"
+	expect_same "backend defaultAddr and dev.sh's backend_port" "$backend_port" \
+		"$(pick scripts/dev.sh '^backend_port=([0-9]+)$')"
 	expect_same "RELAY_PORT and the relay's -addr default" "$(pick game/net/protocol.gd 'RELAY_PORT := ([0-9]+)')" \
 		"$(pick relay/main.go '"addr", ":([0-9]+)"')"
 	expect_same "dev.sh's relay_port and the relay's -addr default" "$(pick scripts/dev.sh '^relay_port=([0-9]+)$')" \
@@ -150,8 +157,12 @@ check_sync() {
 	expect_same "frames.gd's U32_SIZE and frames.go's lengthSize" \
 		"$(pick game/net/frames.gd 'U32_SIZE := ([0-9]+)')" "$(pick relay/frames.go "^${ws}lengthSize = ([0-9]+)")"
 
-	expect_same "MAX_PLAYERS and maxEarners" "$(pick game/server/lobby.gd '^const MAX_PLAYERS := ([0-9]+)')" \
+	local max_players
+	max_players="$(pick game/server/lobby.gd '^const MAX_PLAYERS := ([0-9]+)')"
+	expect_same "MAX_PLAYERS and maxEarners" "$max_players" \
 		"$(pick backend/internal/runs/runs.go '^const maxEarners = ([0-9]+)')"
+	expect_same "2 * MAX_PLAYERS and relay's maxConnections" "$((max_players * 2))" \
+		"$(pick relay/relay.go "^${ws}maxConnections = ([0-9]+)")"
 	expect_same "item_gold.tres's display_name and gold's name in items.json" \
 		"$(pick game/shared/data/items/item_gold.tres '^display_name = "(.+)"$')" \
 		"$(pick backend/items/items.json '"id": "gold", "name": "([^"]+)"')"
