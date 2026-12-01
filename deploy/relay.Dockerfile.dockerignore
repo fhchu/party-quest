@@ -1,0 +1,4 @@
+# The build context is the repo root; only the relay and web export go in.
+*
+!relay/
+!deploy/web/

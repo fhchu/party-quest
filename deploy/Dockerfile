@@ -1,20 +1,8 @@
-# The production image: the relay, the game server (Godot running the
-# project from source, so no export templates are needed) and the web export.
-# deploy/deploy.sh (on the Mac) and .github/workflows/release.yml build it
-# for linux/amd64, after deploy/export-web.sh has filled deploy/web.
+# The game server image: Godot running the project from source, so no export
+# templates are needed. deploy/deploy.sh (on the Mac) and
+# .github/workflows/release.yml build it for linux/amd64.
 
-# Both versions come from deploy/build.env, as build args.
-ARG GO_VERSION
-
-# The relay is cross-compiled natively; only the final stage is emulated.
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION} AS relay
-ARG TARGETOS TARGETARCH
-WORKDIR /src
-COPY relay/go.mod relay/go.sum ./
-RUN go mod download
-COPY relay/ ./
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /relay .
-
+# From deploy/build.env, as a build arg.
 FROM debian:bookworm-slim
 ARG GODOT_VERSION
 RUN apt-get update \
@@ -26,14 +14,12 @@ RUN apt-get update \
 	&& rm /tmp/godot.zip \
 	&& apt-get purge -y curl unzip && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --system --create-home game && mkdir -p /data/acme && chown game /data/acme
-COPY --from=relay /relay /usr/local/bin/relay
+RUN useradd --system --create-home game
 COPY deploy/entrypoint.sh /usr/local/bin/entrypoint
-COPY --chown=game deploy/web/ /app/web/
 COPY --chown=game game/ /app/game/
 USER game
 RUN godot --headless --path /app/game --import
 
-# entrypoint.sh's ports; compose.yaml maps 443 and 80 to them.
-EXPOSE 8443/udp 8443/tcp 8080/tcp
+# GAME_PORT in game/net/protocol.gd; reached only on the Compose network.
+EXPOSE 9081/tcp
 ENTRYPOINT ["entrypoint"]

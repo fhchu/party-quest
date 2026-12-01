@@ -80,6 +80,7 @@ check_sync() {
 
 	expect_same "relay/go.mod's toolchain and GO_VERSION" "$(pick relay/go.mod '^toolchain go(.+)$')" "$GO_VERSION"
 	expect_same "backend/go.mod's toolchain and GO_VERSION" "$(pick backend/go.mod '^toolchain go(.+)$')" "$GO_VERSION"
+	expect_contains "RELAY_IMAGE" deploy/compose.yaml "image: $RELAY_IMAGE:\${VERSION"
 	expect_contains "GAME_IMAGE" deploy/compose.yaml "image: $GAME_IMAGE:\${VERSION"
 	expect_contains "BACKEND_IMAGE" deploy/compose.yaml "image: $BACKEND_IMAGE:\${VERSION"
 
@@ -96,6 +97,8 @@ check_sync() {
 
 	local restarted
 	restarted="$(pick backend/cmd/api/health.go "^${ws}restartedMsg = \"(.+)\"")"
+	expect_same "health.go's restartedMsg and relay's restartedMsg" "$restarted" \
+		"$(pick relay/main.go "^${ws}restartedMsg = \"(.+)\"")"
 	expect_contains "health.go's restartedMsg" deploy/entrypoint.sh "echo \"entrypoint: $restarted\""
 	local alert_phrase
 	alert_phrase="$(awk '/"uid": "pq-restarted"/ { f = 1 } f && /"expr"/ { print; exit }' deploy/grafana/alerts.json |
@@ -116,6 +119,8 @@ check_sync() {
 	expect_same "GAME_PATH and gamePath" "$(pick game/net/protocol.gd 'GAME_PATH := "(.+)"')" "$(pick relay/main.go 'gamePath = "(.+)"')"
 	expect_same "GAME_PORT and the relay's -game default" "$(pick game/net/protocol.gd 'GAME_PORT := ([0-9]+)')" \
 		"$(pick relay/main.go '"game", "127\.0\.0\.1:([0-9]+)"')"
+	expect_same "GAME_PORT and compose.yaml's relay -game port" "$(pick game/net/protocol.gd 'GAME_PORT := ([0-9]+)')" \
+		"$(pick deploy/compose.yaml '-game=game:([0-9]+)')"
 	expect_same "RELAY_PORT and the relay's -addr default" "$(pick game/net/protocol.gd 'RELAY_PORT := ([0-9]+)')" \
 		"$(pick relay/main.go '"addr", ":([0-9]+)"')"
 	expect_same "dev.sh's relay_port and the relay's -addr default" "$(pick scripts/dev.sh '^relay_port=([0-9]+)$')" \

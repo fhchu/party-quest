@@ -13,6 +13,9 @@ func _ready() -> void:
 	# The server polls the network itself, right before each tick.
 	get_tree().set_multiplayer_poll_enabled(false)
 	var server := Server.new()
+	var bind := OS.get_environment("BIND")
+	if not bind.is_empty():
+		server.bind_address = bind
 	server.net = Net.add_to(self)
 	add_child(server)
 	var err := server.start()

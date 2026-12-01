@@ -11,18 +11,26 @@ x-logging: &logging
     max-file: "3"
 
 services:
-  game:
-    image: ghcr.io/fhchu/party-quest:${VERSION:?set VERSION in .env}
+  relay:
+    image: ghcr.io/fhchu/party-quest-relay:${VERSION:?set VERSION in .env}
     restart: unless-stopped
     # No play without a working backend.
     depends_on:
       backend:
         condition: service_healthy
+      game:
+        condition: service_started
     command:
+      - -addr=:8443
+      - -http=:8080
+      - -static=/app/web
+      - -game=game:9081
       - -domain=${DOMAIN:?set DOMAIN in .env}
       - -origin=https://${DOMAIN}
       - -acme-cache=/data/acme
-    # The right-hand ports are deploy/entrypoint.sh's.
+      # In the container's own files, which a restart keeps and a deploy's
+      # new container doesn't (relay/main.go).
+      - -start-marker=/tmp/relay-started
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -31,6 +39,19 @@ services:
       # Let's Encrypt allows only a few new certificates a week per name, so
       # the certificate must survive redeploys.
       - acme:/data/acme
+    logging: *logging
+
+  game:
+    # Reached only on the Compose network, as game:9081; it publishes no ports.
+    image: ghcr.io/fhchu/party-quest:${VERSION:?set VERSION in .env}
+    restart: unless-stopped
+    # No play without a working backend.
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # Reachable from the relay container on the Compose network.
+      BIND: 0.0.0.0
     logging: *logging
 
   backend:
