@@ -98,6 +98,29 @@ static func _peer_id_of(frame: PackedByteArray) -> int:
 	return frame.decode_u32(Frames.KIND_SIZE)
 
 
+## The relay's (or direct client's) first frame to the game server: its
+## vouched account ID.
+static func _identity_frame(account_id: String) -> PackedByteArray:
+	return Frames.make(Frames.Kind.IDENTITY, account_id.to_utf8_buffer())
+
+
+## Whether [param frame] has the IDENTITY kind (regardless of payload size).
+static func _is_identity_kind(frame: PackedByteArray) -> bool:
+	return frame[0] == Frames.Kind.IDENTITY
+
+
+## Whether [param frame] is a valid IDENTITY frame with a non-empty account ID.
+static func _is_identity_frame(frame: PackedByteArray) -> bool:
+	var body_size := frame.size() - Frames.KIND_SIZE
+	return (_is_identity_kind(frame)
+			and body_size >= 1 and body_size <= Frames.MAX_IDENTITY_BYTES)
+
+
+## The account ID in an IDENTITY frame; see [method _is_identity_frame].
+static func _identity_of(frame: PackedByteArray) -> String:
+	return frame.slice(Frames.KIND_SIZE).get_string_from_utf8()
+
+
 ## Ordered packets are numbered so the receiver can drop ones that arrive
 ## after a newer one.
 func _frame(link: Link, packet: PackedByteArray) -> PackedByteArray:

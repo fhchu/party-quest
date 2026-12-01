@@ -55,12 +55,14 @@ func (l *connLimiter) release() {
 }
 
 // pipe copies frames between one browser and its game server connection until
-// either side closes. When the game server closes, see [finish].
+// either side closes. It writes accountID as the first TCP frame so the game
+// server knows who the relay vouched for, and rejects any identity frame from
+// the browser. When the game server closes, see [finish].
 //
 // The relay opens the stream: one the browser opened wouldn't reach the relay
 // until the browser wrote to it, and the browser writes nothing before the
 // game server's first frame.
-func pipe(sess *webtransport.Session, gameAddr string) error {
+func pipe(sess *webtransport.Session, gameAddr, accountID string) error {
 	ctx := sess.Context()
 	defer sess.CloseWithError(0, "")
 	game, err := net.DialTimeout("tcp", gameAddr, gameDialTimeout)
@@ -68,6 +70,9 @@ func pipe(sess *webtransport.Session, gameAddr string) error {
 		return err
 	}
 	defer game.Close()
+	if err := writeFrame(game, identityFrame(accountID)); err != nil {
+		return fmt.Errorf("sending identity: %w", err)
+	}
 	openCtx, cancel := context.WithTimeout(ctx, openStreamTimeout)
 	stream, err := sess.OpenStreamSync(openCtx)
 	cancel()
@@ -88,6 +93,9 @@ func pipe(sess *webtransport.Session, gameAddr string) error {
 			r := bufio.NewReader(stream)
 			for {
 				frame, err := readFrame(r)
+				if err == nil && frame[0] == kindIdentity {
+					return errors.New("browser sent identity frame")
+				}
 				if err == nil {
 					err = toGame(frame)
 				}

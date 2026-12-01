@@ -27,5 +27,6 @@ func _close_transport() -> void:
 	_tcp.disconnect_from_host()
 
 
-func connect_to(host: String, port: int) -> Error:
+func connect_to(host: String, port: int, account_id: String) -> Error:
+	_link.unsent.append_array(_stream(_identity_frame(account_id)))
 	return _tcp.connect_to_host(host, port)

@@ -77,7 +77,7 @@ func test_duplicated_tab_replaces_the_old_one_which_stops() -> void:
 	var b := _d.join("s")
 	assert_bool(await _d.until(func() -> bool: return b.player_id and a.is_rejected())).is_true()
 	assert_int(b.player_id).is_equal(a.player_id)
-	assert_int(a.reject_reason).is_equal(Protocol.RejectReason.DUPLICATE_SESSION)
+	assert_int(a.reject_reason).is_equal(Protocol.RejectReason.DUPLICATE_ACCOUNT)
 
 
 func test_away_stops_snapshots_until_back() -> void:
@@ -100,7 +100,7 @@ func test_away_stops_snapshots_until_back() -> void:
 func test_input_makes_a_seat_active_and_silence_makes_it_silent() -> void:
 	var a := _d.join("s")
 	assert_bool(await _d.until(func() -> bool: return a.player_id != 0)).is_true()
-	var seat: Seat = _d.server.lobby.seat_of_session("s")
+	var seat: Seat = _d.server.lobby.seat_of_account("s")
 	assert_int(seat.connection).is_equal(Seat.Connection.SILENT)
 	a.net.send_input(Vector2.ZERO, PackedInt32Array(), 0)
 	assert_bool(await _d.until(
@@ -150,7 +150,7 @@ func test_a_press_moves_the_level_selects_cursor_on_the_pressers_client() -> voi
 ## it doesn't open.
 func _open_level_select(a: ServerDriver.TestClient, session: String) -> void:
 	var lobby := _d.server.lobby
-	lobby.set_ready(lobby.seat_of_session(session), true)
+	lobby.set_ready(lobby.seat_of_account(session), true)
 	assert_bool(await _d.until(func() -> bool: return lobby.world.room.cleared)).is_true()
 	lobby.world.players[a.player_id].pos = lobby.world.room.doors[0].wall.gap.get_center()
 	assert_bool(await _d.until(
@@ -161,7 +161,7 @@ func test_leaving_town_frees_the_seat() -> void:
 	var a := _d.join("s")
 	assert_bool(await _d.until(func() -> bool: return a.player_id != 0)).is_true()
 	_d.leave(a)
-	var freed := func() -> bool: return _d.server.lobby.seat_of_session("s") == null
+	var freed := func() -> bool: return _d.server.lobby.seat_of_account("s") == null
 	assert_bool(await _d.until(freed)).is_true()
 
 
@@ -178,7 +178,7 @@ func test_old_tab_is_ignored_after_being_replaced() -> void:
 	assert_bool(await _d.until(a_gone)).is_true()
 	assert_vector(_d.server.lobby.world.players[b.player_id].pos).is_equal(start)
 	# Its disconnect doesn't drop the player.
-	assert_int(_d.server.lobby.seat_of_session("s").connection).is_equal(Seat.Connection.SILENT)
+	assert_int(_d.server.lobby.seat_of_account("s").connection).is_equal(Seat.Connection.SILENT)
 
 
 func test_ping_is_echoed() -> void:
@@ -194,7 +194,7 @@ func test_other_build_is_rejected() -> void:
 	assert_bool(await _d.until(func() -> bool: return a.is_rejected())).is_true()
 	assert_int(a.reject_reason).is_equal(Protocol.RejectReason.VERSION)
 	assert_int(a.player_id).is_zero()
-	assert_object(_d.server.lobby.seat_of_session("a")).is_null()
+	assert_object(_d.server.lobby.seat_of_account("a")).is_null()
 
 
 func test_lobby_state_follows_the_welcome() -> void:

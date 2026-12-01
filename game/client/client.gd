@@ -65,7 +65,7 @@ const SESSION_KEY := "pq_session"
 const REJECTED_TEXTS := {
 	Protocol.RejectReason.VERSION: "The game was updated. Reload the page.",
 	Protocol.RejectReason.FULL: "Can't join: lobby is full",
-	Protocol.RejectReason.DUPLICATE_SESSION: "You're playing in another tab.",
+	Protocol.RejectReason.DUPLICATE_ACCOUNT: "You're playing in another tab.",
 }
 ## The middle line when this browser can't run the game. The relay's
 ## noBrotliText is the same, so players get one message whichever check
@@ -266,7 +266,8 @@ func _connect() -> void:
 	else:
 		var address := _url.trim_prefix("tcp://")
 		peer = TcpClientPeer.new()
-		err = peer.connect_to(address.get_slice(":", 0), int(address.get_slice(":", 1)))
+		err = peer.connect_to(
+				address.get_slice(":", 0), int(address.get_slice(":", 1)), _session_id)
 	if err != OK:
 		_client_state.debug.status = "connect error: %s" % error_string(err)
 		_schedule_retry()
@@ -280,7 +281,7 @@ func _on_connected() -> void:
 		return
 	_set_state(State.JOINING)
 	_client_state.debug.status = "connected, waiting for welcome"
-	net.hello.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, Protocol.build_id(), _session_id)
+	net.hello.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, Protocol.build_id())
 
 
 func _on_welcomed(player_id: int) -> void:

@@ -79,7 +79,7 @@ func (s *signer) signTicket(accountID string, now time.Time) string {
 
 func (s *signer) verifyTicket(value string, now time.Time) (string, bool) {
 	parts := strings.Split(value, ".")
-	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
+	if len(parts) != 3 || parts[0] == "" || len(parts[0]) > maxIdentityBytes || parts[1] == "" || parts[2] == "" {
 		return "", false
 	}
 	exp, err := strconv.ParseInt(parts[1], 10, 64)

@@ -72,7 +72,7 @@ var world: WorldState
 ## Shows only in town; kept across runs, so its cursor stays where it was.
 var level_select := LevelSelect.new(WorldSimulator.level_count())
 
-## By session ID, which survives reconnects.
+## By account ID, which survives reconnects.
 var _seats: Dictionary[String, Seat] = {}
 ## Whether clients' copies of [method state] are out of date, or a newcomer
 ## has none yet.
@@ -86,9 +86,9 @@ func _init(now_msec: int) -> void:
 	world = WorldSimulator.town()
 
 
-## Null if no seat has [param session_id].
-func seat_of_session(session_id: String) -> Seat:
-	return _seats.get(session_id)
+## Null if no seat has [param account_id].
+func seat_of_account(account_id: String) -> Seat:
+	return _seats.get(account_id)
 
 
 ## Null if [param peer_id] holds no seat. A DROPPED seat has no peer.
@@ -107,24 +107,25 @@ func seats() -> Array[Seat]:
 	return out
 
 
-## Seats [param peer_id] as [param session_id]: back in their own seat if
+## Seats [param peer_id] as [param account_id]: back in their own seat if
 ## they hold one, else in the lowest free seat. A newcomer is a player in
 ## town and a spectator otherwise. Returns null when no seat is
 ## free. The caller handles a seat that's still connected elsewhere.
-func join(session_id: String, peer_id: int) -> Seat:
-	var seat: Seat = _seats.get(session_id)
+func join(account_id: String, peer_id: int) -> Seat:
+	var seat: Seat = _seats.get(account_id)
 	if not seat:
 		if _seats.size() >= MAX_PLAYERS:
 			return null
 		seat = Seat.new()
 		seat.player_id = _free_seat_number()
+		seat.account_id = account_id
 		seat.player_data = STARTING_PLAYER_DATA.duplicate(true)
 		seat.participation = (Seat.Participation.NOT_READY if phase.newcomers_play()
 				else Seat.Participation.SPECTATING)
 		if seat.participation != Seat.Participation.SPECTATING:
 			WorldSimulator.add_player(world, seat.player_id)
 			_equip_character(seat)
-		_seats[session_id] = seat
+		_seats[account_id] = seat
 		# The party picks a level together, so a newcomer sends them back to
 		# town to ready up with them.
 		if level_select.is_open:

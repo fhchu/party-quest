@@ -102,7 +102,7 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("relaying https://%s%s to %s", *addr, gamePath, *game)
-	log.Fatal(newServer(c.tls, *game, originOK).Serve(conn))
+	log.Fatal(newServer(c.tls, *game, originOK, gw).Serve(conn))
 }
 
 const (
@@ -126,7 +126,7 @@ const (
 // (quic-go/webtransport-go#355).
 var sessionLimits = webtransport.Config{MaxIncomingData: 1 << 20}
 
-func newServer(tlsConf *tls.Config, gameAddr string, originOK func(*http.Request) bool) *webtransport.Server {
+func newServer(tlsConf *tls.Config, gameAddr string, originOK func(*http.Request) bool, gw *gateway) *webtransport.Server {
 	h3 := &http3.Server{
 		TLSConfig: http3.ConfigureTLSConfig(tlsConf),
 		QUICConfig: &quic.Config{
@@ -142,6 +142,19 @@ func newServer(tlsConf *tls.Config, gameAddr string, originOK func(*http.Request
 	limiter := newConnLimiter(maxConnections)
 	mux := http.NewServeMux()
 	mux.HandleFunc(gamePath, func(w http.ResponseWriter, r *http.Request) {
+		accountID := "local-" + r.RemoteAddr
+		if gw != nil {
+			var ok bool
+			accountID, ok = gw.signer.verifyTicket(r.URL.Query().Get("ticket"), time.Now())
+			if !ok {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			if err := gw.backendReady(r.Context()); err != nil {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+		}
 		if !limiter.acquire() {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
@@ -154,7 +167,7 @@ func newServer(tlsConf *tls.Config, gameAddr string, originOK func(*http.Request
 			return
 		}
 		log.Printf("%s connected", r.RemoteAddr)
-		err = pipe(sess, gameAddr)
+		err = pipe(sess, gameAddr, accountID)
 		log.Printf("%s closed: %v", r.RemoteAddr, err)
 	})
 	h3.Handler = mux
