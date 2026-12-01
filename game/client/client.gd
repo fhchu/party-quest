@@ -22,7 +22,6 @@ const Protocol := preload("res://net/protocol.gd")
 const ClientPeer := preload("res://client/client_peer.gd")
 const TcpClientPeer := preload("res://client/tcp_client_peer.gd")
 const WebTransportPeer := preload("res://client/web_transport_peer.gd")
-const Snapshot := preload("res://net/snapshot.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
 const Options := preload("res://client/options.gd")
 const ClientState := preload("res://client/client_state.gd")
@@ -96,6 +95,8 @@ var _next_ping_at := 0.0
 var _sent_move := Vector2.ZERO
 ## A bit per input action held, as [method _read_held_bits] reads them.
 var _sent_held_bits := 0
+var _has_unsent_input := false
+var _input_sent_this_tick := false
 ## Whether you could act last frame, over the level select counting as not.
 var _was_in_control := false
 
@@ -135,19 +136,20 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var now := _now()
 	# A change goes out at once instead of waiting up to a tick.
-	if _state == State.PLAYING and (
-			_read_move() != _sent_move or _read_held_bits() != _sent_held_bits):
+	if _state == State.PLAYING and (_has_unsent_input
+			or _read_move() != _sent_move or _read_held_bits() != _sent_held_bits):
 		_send_input()
 	_check_connection(now)
 	_client_state.update(now, delta)
 	_update_screens(now)
 
 
-## Every tick as well as on each change, since the server stops a player
-## whose input goes silent (INPUT_SILENCE_SEC in server/lobby.gd).
+## Every tick when no change already went out, since the server stops a
+## player whose input goes silent (INPUT_SILENCE_SEC in server/lobby.gd).
 func _physics_process(_delta: float) -> void:
-	if _state == State.PLAYING:
+	if _state == State.PLAYING and not _input_sent_this_tick:
 		_send_input()
+	_input_sent_this_tick = false
 
 
 func _on_level_tapped(level: int) -> void:
@@ -158,7 +160,7 @@ func _on_level_tapped(level: int) -> void:
 func _on_input_action_pressed(index: int) -> void:
 	_client_state.input_action_pressed(index, _now())
 	if _state == State.PLAYING:
-		_send_input()
+		_has_unsent_input = true
 
 
 ## Turns on the debug overlay and gives it what only the client knows.
@@ -248,6 +250,9 @@ func _check_connection(now: float) -> void:
 func _set_state(state: State) -> void:
 	_state = state
 	_state_since = _now()
+	if state != State.PLAYING:
+		_has_unsent_input = false
+		_input_sent_this_tick = false
 
 
 func _connect() -> void:
@@ -364,12 +369,12 @@ func _new_lag() -> LagSimulator:
 
 # Snapshots
 
-func _on_snapshot(snap: Snapshot) -> void:
+func _on_snapshot(bytes: PackedByteArray) -> void:
 	var now := _now()
 	var peer := multiplayer.multiplayer_peer as ClientPeer
 	_client_state.frames_counted(
 			now, peer.frames_received(), peer.frames_missed(), peer.frames_late())
-	if not _client_state.snapshot_received(snap, now, peer.last_packet_at()):
+	if not _client_state.snapshot_received(bytes, now, peer.last_packet_at()):
 		return
 	_last_snap_at = now
 
@@ -397,6 +402,8 @@ func _send_input() -> void:
 	_client_state.input_sent(_now(), move)
 	_sent_move = move
 	_sent_held_bits = _read_held_bits()
+	_has_unsent_input = false
+	_input_sent_this_tick = true
 	net.send_input(move, _client_state.press_counts, _sent_held_bits)
 
 

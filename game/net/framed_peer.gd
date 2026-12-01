@@ -11,8 +11,9 @@ const DATAGRAM_BUDGET := Frames.DATAGRAM_BUDGET
 ## Bytes in a length field, as streams put in front of each frame.
 const LENGTH_SIZE := Frames.LENGTH_SIZE
 
-## Oldest first.
+## Oldest first; entries before [member _incoming_head] have been read.
 var _incoming: Array[Packet] = []
+var _incoming_head := 0
 var _target := 0
 var _mode := TRANSFER_MODE_RELIABLE
 var _channel := 0
@@ -20,21 +21,32 @@ var _refusing := false
 
 
 func _get_available_packet_count() -> int:
-	return _incoming.size()
+	return _incoming.size() - _incoming_head
 
 
 func _get_packet_script() -> PackedByteArray:
-	return _incoming.pop_front().data
+	var packet := _incoming[_incoming_head]
+	_incoming[_incoming_head] = null
+	_incoming_head += 1
+	if _incoming_head == _incoming.size():
+		_incoming.clear()
+		_incoming_head = 0
+	elif _incoming_head * 2 >= _incoming.size():
+		_incoming = _incoming.slice(_incoming_head)
+		_incoming_head = 0
+	return packet.data
 
 
 # Godot asks for a packet's sender and mode before reading it, so these look
 # at the oldest one.
 func _get_packet_peer() -> int:
-	return _incoming[0].from if _incoming else 0
+	var oldest := _peek_incoming()
+	return oldest.from if oldest else 0
 
 
 func _get_packet_mode() -> MultiplayerPeer.TransferMode:
-	return _incoming[0].mode if _incoming else TRANSFER_MODE_RELIABLE
+	var oldest := _peek_incoming()
+	return oldest.mode if oldest else TRANSFER_MODE_RELIABLE
 
 
 func _get_packet_channel() -> int:
@@ -131,6 +143,19 @@ func _receive(frame: PackedByteArray, from: int, link: Link) -> void:
 ## Hands [param packet] to Godot.
 func _deliver(packet: Packet) -> void:
 	_incoming.append(packet)
+
+
+func _peek_incoming() -> Packet:
+	return _incoming[_incoming_head] if _incoming_head < _incoming.size() else null
+
+
+func _drop_incoming_from(peer_id: int) -> void:
+	var kept: Array[Packet] = []
+	for i in range(_incoming_head, _incoming.size()):
+		if _incoming[i].from != peer_id:
+			kept.append(_incoming[i])
+	_incoming = kept
+	_incoming_head = 0
 
 
 ## Call after [method StreamPeerTCP.poll]. Returns false once the connection

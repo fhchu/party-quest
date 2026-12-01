@@ -85,67 +85,121 @@ static func pack(snap: Snapshot) -> PackedByteArray:
 
 ## Null for bytes that don't hold a whole snapshot.
 static func unpack(bytes: PackedByteArray) -> Snapshot:
-	if bytes.size() < HEADER_SIZE:
-		return null
-	var buf := StreamPeerBuffer.new()
-	buf.data_array = bytes
 	var snap := Snapshot.new()
 	snap.packed_size = bytes.size()
-	snap.tick = buf.get_u32()
-	snap.layout_number = buf.get_u8()
-	var room_bits := buf.get_u8()
-	snap.room_cleared = room_bits & ROOM_CLEARED != 0
-	snap.door_bits = room_bits & DOOR_BITS_MASK
-	snap.graphics_seed = buf.get_u16()
-	snap.run_ticks_left = buf.get_u16()
+	var ok := unpack_into(
+			bytes,
+			func(tick: int, layout_number: int, door_bits: int, room_cleared: bool,
+					graphics_seed: int, run_ticks_left: int) -> void:
+				snap.tick = tick
+				snap.layout_number = layout_number
+				snap.door_bits = door_bits
+				snap.room_cleared = room_cleared
+				snap.graphics_seed = graphics_seed
+				snap.run_ticks_left = run_ticks_left,
+			func(id: int, pos: Vector2, facing: Vector2, health: int, connected: bool,
+					invulnerable: bool, slot_ticks: PackedByteArray) -> void:
+				var p := Snapshot.Player.new()
+				p.id = id
+				p.pos = pos
+				p.facing = facing
+				p.health = health
+				p.connected = connected
+				p.invulnerable = invulnerable
+				p.slot_ticks = slot_ticks
+				snap.players.append(p),
+			func(id: int, pos: Vector2, facing: Vector2, unit_type: int,
+					ticks_since_struck: int, charge_windup_ticks_left: int,
+					fade_ticks_left: int) -> void:
+				var d := Snapshot.Unit.new()
+				d.id = id
+				d.pos = pos
+				d.facing = facing
+				d.unit_type = unit_type
+				d.ticks_since_struck = ticks_since_struck
+				d.charge_windup_ticks_left = charge_windup_ticks_left
+				d.fade_ticks_left = fade_ticks_left
+				snap.units.append(d),
+			func(id: int, pos: Vector2, radius: float) -> void:
+				var s := Snapshot.Projectile.new()
+				s.id = id
+				s.pos = pos
+				s.radius = radius
+				snap.projectiles.append(s))
+	return snap if ok else null
+
+
+## Unpacks [param bytes] into caller-provided callbacks without allocating an
+## intermediate Snapshot. Returns false if [param bytes] don't hold a whole
+## snapshot.
+static func unpack_into(bytes: PackedByteArray, on_header: Callable, on_player: Callable,
+		on_unit: Callable, on_projectile: Callable) -> bool:
+	if bytes.size() < HEADER_SIZE:
+		return false
+	var buf := StreamPeerBuffer.new()
+	buf.data_array = bytes
+	_read_header(buf, on_header)
 	var player_count := buf.get_u8()
 	var unit_count := buf.get_u8()
 	var projectile_count := buf.get_u8()
-	# One field per line: the reads must happen in layout order.
 	for i in player_count:
-		var p := _get_player(buf)
-		if not p:
-			return null
-		snap.players.append(p)
+		if not _read_player(buf, on_player):
+			return false
 	if buf.get_available_bytes() != unit_count * UNIT_SIZE + projectile_count * PROJECTILE_SIZE:
-		return null
+		return false
 	for i in unit_count:
-		var d := Snapshot.Unit.new()
-		d.id = buf.get_u16()
-		d.pos = _get_pos(buf)
-		d.facing = _get_facing(buf)
-		d.unit_type = buf.get_u8()
-		d.ticks_since_struck = buf.get_u8()
-		d.charge_windup_ticks_left = buf.get_u8()
-		d.fade_ticks_left = buf.get_u8()
-		snap.units.append(d)
+		_read_unit(buf, on_unit)
 	for i in projectile_count:
-		var s := Snapshot.Projectile.new()
-		s.id = buf.get_u16()
-		s.pos = _get_pos(buf)
-		s.radius = buf.get_u8() / RADIUS_SCALE
-		snap.projectiles.append(s)
-	return snap
+		_read_projectile(buf, on_projectile)
+	return true
 
 
-## Null if [param buf] runs out first.
-static func _get_player(buf: StreamPeerBuffer) -> Snapshot.Player:
+static func _read_header(buf: StreamPeerBuffer, on_header: Callable) -> void:
+	var tick := buf.get_u32()
+	var layout_number := buf.get_u8()
+	var room_bits := buf.get_u8()
+	var room_cleared := room_bits & ROOM_CLEARED != 0
+	var door_bits := room_bits & DOOR_BITS_MASK
+	var graphics_seed := buf.get_u16()
+	var run_ticks_left := buf.get_u16()
+	on_header.call(tick, layout_number, door_bits, room_cleared, graphics_seed, run_ticks_left)
+
+
+## False if [param buf] runs out first.
+static func _read_player(buf: StreamPeerBuffer, on_player: Callable) -> bool:
 	if buf.get_available_bytes() < PLAYER_SIZE:
-		return null
-	var p := Snapshot.Player.new()
-	p.id = buf.get_u8()
-	p.pos = _get_pos(buf)
-	p.facing = _get_facing(buf)
-	p.health = buf.get_u8()
+		return false
+	var id := buf.get_u8()
+	var pos := _get_pos(buf)
+	var facing := _get_facing(buf)
+	var health := buf.get_u8()
 	var bits := buf.get_u8()
-	p.connected = bits & PLAYER_CONNECTED != 0
-	p.invulnerable = bits & PLAYER_INVULNERABLE != 0
 	var slot_count := buf.get_u8()
 	if buf.get_available_bytes() < slot_count * SLOT_TICKS_SIZE:
-		return null
+		return false
 	# [error, bytes].
-	p.slot_ticks = buf.get_data(slot_count)[1]
-	return p
+	var slot_ticks: PackedByteArray = buf.get_data(slot_count)[1]
+	on_player.call(id, pos, facing, health,
+			bits & PLAYER_CONNECTED != 0, bits & PLAYER_INVULNERABLE != 0, slot_ticks)
+	return true
+
+
+static func _read_unit(buf: StreamPeerBuffer, on_unit: Callable) -> void:
+	var id := buf.get_u16()
+	var pos := _get_pos(buf)
+	var facing := _get_facing(buf)
+	var unit_type := buf.get_u8()
+	var ticks_since_struck := buf.get_u8()
+	var charge_windup := buf.get_u8()
+	var fade_left := buf.get_u8()
+	on_unit.call(id, pos, facing, unit_type, ticks_since_struck, charge_windup, fade_left)
+
+
+static func _read_projectile(buf: StreamPeerBuffer, on_projectile: Callable) -> void:
+	var id := buf.get_u16()
+	var pos := _get_pos(buf)
+	var radius := buf.get_u8() / RADIUS_SCALE
+	on_projectile.call(id, pos, radius)
 
 
 static func _put_pos(out: StreamPeerBuffer, pos: Vector2) -> void:

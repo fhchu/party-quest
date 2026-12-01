@@ -9,13 +9,13 @@
 client/client.gd -> net/lobby_state.gd
 client/client.gd -> net/net.gd
 client/client.gd -> net/protocol.gd
-client/client.gd -> net/snapshot.gd
 client/client_loader.gd -> shared/data/
 client/client_loader.gd -> shared/room_shape.gd
 client/client_loader.gd -> shared/swing_shape.gd
 client/client_peer.gd -> net/framed_peer.gd
 client/client_state.gd -> net/lobby_state.gd
 client/client_state.gd -> net/snapshot.gd
+client/client_state.gd -> net/snapshot_codec.gd
 client/main.gd -> net/net.gd
 server/lobby.gd -> net/lobby_state.gd
 server/lobby.gd -> net/snapshot.gd

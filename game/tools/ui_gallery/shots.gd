@@ -7,6 +7,7 @@ const Run := preload("res://server/run.gd")
 const Protocol := preload("res://net/protocol.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
 const Snapshot := preload("res://net/snapshot.gd")
+const SnapshotCodec := preload("res://net/snapshot_codec.gd")
 const Room := preload("res://shared/data/room.gd")
 const RunSetup := preload("res://shared/data/run_setup.gd")
 const WorldState := preload("res://sim/world_state.gd")
@@ -97,7 +98,8 @@ static func _town_shots() -> Array[Shot]:
 	var all_ready := _lobby(TOWN, everyone)
 	all_ready.all_ready = true
 	var reconnecting := ClientState.build_view(
-			_lobby(TOWN, mixed), 1, ClientState.world_view_of(four_view), false)
+			_lobby(TOWN, mixed), 1,
+			ClientState.unpack_world_view(SnapshotCodec.pack(four_view)), false)
 	# No ping without a live connection.
 	reconnecting.fps_text = GameView.FPS_TEXT % SHOT_FPS
 	var swinging := _town_view(TWO_SPOTS, false)
@@ -223,7 +225,8 @@ static func _shot(shot_name: String, caption: String, state: GameView) -> Shot:
 ## [param by_touch] one that last moved and acted by touch.
 static func _state(lobby: LobbyState, my_id: int, view: Snapshot, idle := false,
 		by_touch := false) -> GameView:
-	var s := ClientState.build_view(lobby, my_id, ClientState.world_view_of(view), true)
+	var s := ClientState.build_view(
+			lobby, my_id, ClientState.unpack_world_view(SnapshotCodec.pack(view)), true)
 	var input := InputState.new()
 	if not idle:
 		input.moved(0.0)

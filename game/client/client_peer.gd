@@ -27,7 +27,7 @@ var _frame_at := 0.0
 
 
 func _get_packet_script() -> PackedByteArray:
-	_last_packet_at = _incoming[0].arrived_at
+	_last_packet_at = _peek_incoming().arrived_at
 	return super()
 
 
@@ -58,7 +58,7 @@ func _poll() -> void:
 	# Godot drops the packets it hasn't read once it sees the peer gone, and
 	# reads them only after this poll, so a reject that came just before the
 	# close waits here a poll.
-	if _lost_pending and _incoming.is_empty():
+	if _lost_pending and _get_available_packet_count() == 0:
 		_lost_pending = false
 		var was := _status
 		_status = CONNECTION_DISCONNECTED

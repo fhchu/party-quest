@@ -5,6 +5,7 @@ extends RefCounted
 ## and queued, with the time.
 
 const Snapshot := preload("res://net/snapshot.gd")
+const SnapshotCodec := preload("res://net/snapshot_codec.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
 const Interpolator := preload("res://client/interpolator.gd")
 const WorldView := preload("res://client/world_view.gd")
@@ -94,43 +95,51 @@ static func build_view(
 	return out
 
 
-## [param snap] as the client draws it.
-static func world_view_of(snap: Snapshot) -> WorldView:
+## Unpacks wire snapshot [param bytes] directly into a WorldView; null if
+## [param bytes] don't hold a whole snapshot.
+static func unpack_world_view(bytes: PackedByteArray) -> WorldView:
 	var out := WorldView.new()
-	out.tick = snap.tick
-	if snap.run_ticks_left != Snapshot.NO_TIMER:
-		out.run_ticks_left = snap.run_ticks_left
-	out.layout_number = snap.layout_number
-	out.door_bits = snap.door_bits
-	out.room_cleared = snap.room_cleared
-	out.graphics_seed = snap.graphics_seed
-	for sp in snap.players:
-		var p := WorldView.Player.new()
-		p.id = sp.id
-		p.pos = sp.pos
-		p.facing = sp.facing
-		p.slot_ticks = sp.slot_ticks
-		p.connected = sp.connected
-		p.health = sp.health
-		p.invulnerable = sp.invulnerable
-		out.players.append(p)
-	for sd in snap.units:
-		var d := WorldView.Unit.new()
-		d.id = sd.id
-		d.pos = sd.pos
-		d.facing = sd.facing
-		d.ticks_since_struck = sd.ticks_since_struck
-		d.unit_type = sd.unit_type
-		d.charge_windup_ticks_left = sd.charge_windup_ticks_left
-		d.fade_ticks_left = sd.fade_ticks_left
-		out.units.append(d)
-	for ss in snap.projectiles:
-		var s := WorldView.Projectile.new()
-		s.id = ss.id
-		s.pos = ss.pos
-		s.radius = ss.radius
-		out.projectiles.append(s)
-	return out
+	var ok := SnapshotCodec.unpack_into(
+			bytes,
+			func(tick: int, layout_number: int, door_bits: int, room_cleared: bool,
+					graphics_seed: int, run_ticks_left: int) -> void:
+				out.tick = tick
+				if run_ticks_left != Snapshot.NO_TIMER:
+					out.run_ticks_left = run_ticks_left
+				out.layout_number = layout_number
+				out.door_bits = door_bits
+				out.room_cleared = room_cleared
+				out.graphics_seed = graphics_seed,
+			func(id: int, pos: Vector2, facing: Vector2, health: int, connected: bool,
+					invulnerable: bool, slot_ticks: PackedByteArray) -> void:
+				var p := WorldView.Player.new()
+				p.id = id
+				p.pos = pos
+				p.facing = facing
+				p.slot_ticks = slot_ticks
+				p.connected = connected
+				p.health = health
+				p.invulnerable = invulnerable
+				out.players.append(p),
+			func(id: int, pos: Vector2, facing: Vector2, unit_type: int,
+					ticks_since_struck: int, charge_windup_ticks_left: int,
+					fade_ticks_left: int) -> void:
+				var d := WorldView.Unit.new()
+				d.id = id
+				d.pos = pos
+				d.facing = facing
+				d.ticks_since_struck = ticks_since_struck
+				d.unit_type = unit_type
+				d.charge_windup_ticks_left = charge_windup_ticks_left
+				d.fade_ticks_left = fade_ticks_left
+				out.units.append(d),
+			func(id: int, pos: Vector2, radius: float) -> void:
+				var s := WorldView.Projectile.new()
+				s.id = id
+				s.pos = pos
+				s.radius = radius
+				out.projectiles.append(s))
+	return out if ok else null
 
 
 ## Minutes and seconds, rounded up, so 0:00 shows only once time is up.
@@ -201,18 +210,18 @@ func lobby_received(state: LobbyState) -> void:
 		player_id = state.you
 
 
-## Returns whether [param snap] was accepted: false for one older than what's
-## already in. [param now] is when the client saw it; [param arrived_at] is
-## when it arrived off the network.
-func snapshot_received(snap: Snapshot, now: float, arrived_at: float) -> bool:
-	var arrived := world_view_of(snap)
-	if not interpolator.add(arrived, arrived_at):
+## Returns whether [param bytes] unpacked and was accepted: false for invalid
+## bytes or a snapshot older than what's already in. [param now] is when the
+## client saw it; [param arrived_at] is when it arrived off the network.
+func snapshot_received(bytes: PackedByteArray, now: float, arrived_at: float) -> bool:
+	var arrived := unpack_world_view(bytes)
+	if not arrived or not interpolator.add(arrived, arrived_at):
 		return false
 	var own: WorldView.Player = null
 	for p in arrived.players:
 		if p.id == player_id:
 			own = p
-	debug.note_snapshot(now, snap.packed_size, own)
+	debug.note_snapshot(now, bytes.size(), own)
 	return true
 
 

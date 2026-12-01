@@ -57,6 +57,25 @@ func test_reliable_and_unreliable_packets_all_arrive() -> void:
 	_send(sender, receiver, link, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
 	assert_int(receiver._get_available_packet_count()).is_equal(2)
 	assert_int(receiver._get_packet_mode()).is_equal(MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+	assert_array(receiver._get_packet_script()).is_equal(
+			PackedByteArray([MultiplayerPeer.TRANSFER_MODE_RELIABLE]))
+	assert_int(receiver._get_available_packet_count()).is_equal(1)
+	assert_int(receiver._get_packet_mode()).is_equal(MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+	assert_array(receiver._get_packet_script()).is_equal(
+			PackedByteArray([MultiplayerPeer.TRANSFER_MODE_UNRELIABLE]))
+	assert_int(receiver._get_available_packet_count()).is_equal(0)
+
+
+func test_reader_handles_a_burst_of_frames_in_one_feed() -> void:
+	var a := Frames.make(Frames.Kind.RELIABLE, PackedByteArray([1, 2]))
+	var b := Frames.make(Frames.Kind.UNRELIABLE, PackedByteArray([3, 4, 5]))
+	var c := Frames.make(Frames.Kind.RELIABLE, PackedByteArray([6]))
+	var reader := Frames.Reader.new()
+	reader.feed(Frames.prefixed(a) + Frames.prefixed(b) + Frames.prefixed(c))
+	assert_array(reader.next()).is_equal(a)
+	assert_array(reader.next()).is_equal(b)
+	assert_array(reader.next()).is_equal(c)
+	assert_array(reader.next()).is_empty()
 
 
 ## Frames a one-byte packet in [param mode] from [param sender] and hands it

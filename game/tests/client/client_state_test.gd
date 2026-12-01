@@ -4,6 +4,9 @@ const ClientState := preload("res://client/client_state.gd")
 const Client := preload("res://client/client.gd")
 const ClientLoader := preload("res://client/client_loader.gd")
 const LobbyState := preload("res://net/lobby_state.gd")
+const Snapshot := preload("res://net/snapshot.gd")
+const SnapshotCodec := preload("res://net/snapshot_codec.gd")
+const WorldView := preload("res://client/world_view.gd")
 const GameView := preload("res://client/game_view.gd")
 
 var _real_item_looks: Array[ClientLoader.ItemLook]
@@ -77,6 +80,26 @@ func test_a_lobby_state_naming_your_seat_moves_you_there() -> void:
 	state.you = 2
 	known.lobby_received(state)
 	assert_int(known.player_id).is_equal(2)
+
+
+func test_a_snapshot_keeps_its_timer_or_lack_of_one_when_drawn() -> void:
+	var snap := Snapshot.new()
+	var no_timer := ClientState.unpack_world_view(SnapshotCodec.pack(snap))
+	assert_int(no_timer.run_ticks_left).is_equal(WorldView.NO_TIMER)
+	snap.run_ticks_left = 90
+	var timed := ClientState.unpack_world_view(SnapshotCodec.pack(snap))
+	assert_int(timed.run_ticks_left).is_equal(90)
+
+
+func test_a_snapshot_keeps_its_graphics_seed_when_drawn() -> void:
+	var snap := Snapshot.new()
+	snap.graphics_seed = 1234
+	var view := ClientState.unpack_world_view(SnapshotCodec.pack(snap))
+	assert_int(view.graphics_seed).is_equal(1234)
+
+
+func test_truncated_snapshot_bytes_unpack_to_null() -> void:
+	assert_object(ClientState.unpack_world_view(PackedByteArray([1, 2, 3]))).is_null()
 
 
 func test_the_gold_shown_is_your_seats() -> void:
