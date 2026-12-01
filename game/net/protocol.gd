@@ -14,7 +14,7 @@ enum RejectReason {
 const BUILD_ID_SETTING := "application/config/version"
 
 # Any two free ports would do, for local runs. Hosted, the relay is on 443
-# (deploy/entrypoint.sh, deploy/compose.yaml).
+# (deploy/relay.Dockerfile, deploy/compose.yaml).
 
 ## Connections to the game server. Keep it private: only the relay and
 ## local bots should reach it.
