@@ -42,13 +42,13 @@ static func of(world: WorldState) -> Snapshot:
 			sd.charge_windup_ticks_left = d.lock_ticks_left
 		snap.units.append(sd)
 	for s in world.slain:
-		var sd := Snapshot.Unit.new()
-		sd.id = s.id
-		sd.pos = s.pos
-		sd.facing = s.facing
-		sd.unit_type = s.unit_type
-		sd.fade_ticks_left = s.fade_ticks_left
-		snap.units.append(sd)
+		var ss := Snapshot.SlainUnit.new()
+		ss.id = s.id
+		ss.pos = s.pos
+		ss.facing = s.facing
+		ss.unit_type = s.unit_type
+		ss.fade_ticks_left = s.fade_ticks_left
+		snap.slain.append(ss)
 	for s in world.projectiles:
 		var ss := Snapshot.Projectile.new()
 		ss.id = s.id

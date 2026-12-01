@@ -102,6 +102,29 @@ func test_truncated_snapshot_bytes_unpack_to_null() -> void:
 	assert_object(ClientState.unpack_world_view(PackedByteArray([1, 2, 3]))).is_null()
 
 
+func test_unpack_world_view_combines_live_and_slain_units() -> void:
+	var snap := Snapshot.new()
+	var live := Snapshot.Unit.new()
+	live.id = 10
+	live.ticks_since_struck = 2
+	live.charge_windup_ticks_left = 4
+	snap.units.append(live)
+	var dead := Snapshot.SlainUnit.new()
+	dead.id = 11
+	dead.fade_ticks_left = 7
+	snap.slain.append(dead)
+	var view := ClientState.unpack_world_view(SnapshotCodec.pack(snap))
+	assert_int(view.units.size()).is_equal(2)
+	assert_int(view.units[0].id).is_equal(10)
+	assert_int(view.units[0].ticks_since_struck).is_equal(2)
+	assert_float(view.units[0].charge_windup_ticks_left).is_equal(4.0)
+	assert_float(view.units[0].fade_ticks_left).is_equal(0.0)
+	assert_int(view.units[1].id).is_equal(11)
+	assert_int(view.units[1].ticks_since_struck).is_equal(Snapshot.STRUCK_LONG_AGO)
+	assert_float(view.units[1].charge_windup_ticks_left).is_equal(0.0)
+	assert_float(view.units[1].fade_ticks_left).is_equal(7.0)
+
+
 func test_the_gold_shown_is_your_seats() -> void:
 	var mine := _seat(2)
 	mine.inventory[ClientLoader.gold_index] = 5

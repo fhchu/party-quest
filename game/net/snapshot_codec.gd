@@ -4,13 +4,14 @@ extends RefCounted
 ## [codeblock]
 ## tick u32, layout_number u8, room u8 (door_bits, ROOM_CLEARED),
 ## graphics_seed u16, run_ticks_left u16, player count u8, unit count u8,
-## projectile count u8
+## slain count u8, projectile count u8
 ## player: id u8, pos 2×u16 (POS_SCALE), facing u8 (FACING_STEP),
 ##         health u8, bits u8 (PLAYER_CONNECTED, PLAYER_INVULNERABLE),
 ##         slot count u8, slot ticks u8 × slot count
-## unit:  id u16, pos 2×u16 (POS_SCALE), facing u8 (FACING_STEP),
-##         unit_type u8, ticks_since_struck u8, charge_windup_ticks_left u8,
-##         fade_ticks_left u8
+## unit:   id u16, pos 2×u16 (POS_SCALE), facing u8 (FACING_STEP),
+##         unit_type u8, ticks_since_struck u8, charge_windup_ticks_left u8
+## slain:  id u16, pos 2×u16 (POS_SCALE), facing u8 (FACING_STEP),
+##         unit_type u8, fade_ticks_left u8
 ## projectile: id u16, pos 2×u16 (POS_SCALE), radius u8 (RADIUS_SCALE)
 ## [/codeblock]
 ## tests/net/snapshot_codec_test.gd checks every value the game can produce
@@ -19,13 +20,20 @@ extends RefCounted
 const Frames := preload("res://net/frames.gd")
 const Snapshot := preload("res://net/snapshot.gd")
 
+const U8_SIZE := 1
+const U16_SIZE := 2
+const U32_SIZE := 4
+const POS_SIZE := 2 * U16_SIZE
+
 # Sizes in bytes, field by field as above.
-const HEADER_SIZE := 4 + 1 + 1 + 2 + 2 + 1 + 1 + 1
+const HEADER_SIZE := (U32_SIZE + U8_SIZE + U8_SIZE + U16_SIZE + U16_SIZE
+		+ U8_SIZE + U8_SIZE + U8_SIZE + U8_SIZE)
 ## A player up to its slot ticks.
-const PLAYER_SIZE := 1 + 2 * 2 + 1 + 1 + 1 + 1
-const SLOT_TICKS_SIZE := 1
-const UNIT_SIZE := 2 + 2 * 2 + 1 + 1 + 1 + 1 + 1
-const PROJECTILE_SIZE := 2 + 2 * 2 + 1
+const PLAYER_SIZE := U8_SIZE + POS_SIZE + U8_SIZE + U8_SIZE + U8_SIZE + U8_SIZE
+const SLOT_TICKS_SIZE := U8_SIZE
+const UNIT_SIZE := U16_SIZE + POS_SIZE + U8_SIZE + U8_SIZE + U8_SIZE + U8_SIZE
+const SLAIN_UNIT_SIZE := U16_SIZE + POS_SIZE + U8_SIZE + U8_SIZE + U8_SIZE
+const PROJECTILE_SIZE := U16_SIZE + POS_SIZE + U8_SIZE
 
 ## Positions are sent in 1/POS_SCALE px, as unsigned 16-bit numbers: far
 ## finer than a pixel, for an arena up to 0xffff / POS_SCALE px across.
@@ -49,38 +57,18 @@ const MAX_SIZE := Frames.DATAGRAM_BUDGET - Frames.HEADER_MAX - RPC_HEADER_MAX
 
 ## Little-endian like Frames.
 static func pack(snap: Snapshot) -> PackedByteArray:
-	var out := StreamPeerBuffer.new()
-	out.put_u32(snap.tick)
-	# Clients only compare it with the last one, so wrapping is harmless.
-	out.put_u8(snap.layout_number & 0xff)
-	out.put_u8(snap.door_bits | (ROOM_CLEARED if snap.room_cleared else 0))
-	out.put_u16(snap.graphics_seed)
-	out.put_u16(snap.run_ticks_left)
-	out.put_u8(snap.players.size())
-	out.put_u8(snap.units.size())
-	out.put_u8(snap.projectiles.size())
+	var out := PackedByteArray()
+	out.resize(_packed_size(snap))
+	var offset := _write_header(out, snap)
 	for p in snap.players:
-		out.put_u8(p.id)
-		_put_pos(out, p.pos)
-		_put_facing(out, p.facing)
-		out.put_u8(p.health)
-		out.put_u8((PLAYER_CONNECTED if p.connected else 0)
-				| (PLAYER_INVULNERABLE if p.invulnerable else 0))
-		out.put_u8(p.slot_ticks.size())
-		out.put_data(p.slot_ticks)
+		offset = _write_player(out, offset, p)
 	for d in snap.units:
-		out.put_u16(d.id)
-		_put_pos(out, d.pos)
-		_put_facing(out, d.facing)
-		out.put_u8(d.unit_type)
-		out.put_u8(d.ticks_since_struck)
-		out.put_u8(roundi(d.charge_windup_ticks_left))
-		out.put_u8(roundi(d.fade_ticks_left))
+		offset = _write_unit(out, offset, d)
+	for s in snap.slain:
+		offset = _write_slain_unit(out, offset, s)
 	for s in snap.projectiles:
-		out.put_u16(s.id)
-		_put_pos(out, s.pos)
-		out.put_u8(roundi(s.radius * RADIUS_SCALE))
-	return out.data_array
+		offset = _write_projectile(out, offset, s)
+	return out
 
 
 ## Null for bytes that don't hold a whole snapshot.
@@ -111,6 +99,15 @@ static func unpack(bytes: PackedByteArray) -> Snapshot:
 			func(id: int, pos: Vector2, facing: Vector2, unit_type: int,
 					ticks_since_struck: int, charge_windup_ticks_left: int,
 					fade_ticks_left: int) -> void:
+				if fade_ticks_left > 0:
+					var s := Snapshot.SlainUnit.new()
+					s.id = id
+					s.pos = pos
+					s.facing = facing
+					s.unit_type = unit_type
+					s.fade_ticks_left = fade_ticks_left
+					snap.slain.append(s)
+					return
 				var d := Snapshot.Unit.new()
 				d.id = id
 				d.pos = pos
@@ -118,103 +115,243 @@ static func unpack(bytes: PackedByteArray) -> Snapshot:
 				d.unit_type = unit_type
 				d.ticks_since_struck = ticks_since_struck
 				d.charge_windup_ticks_left = charge_windup_ticks_left
-				d.fade_ticks_left = fade_ticks_left
 				snap.units.append(d),
-			func(id: int, pos: Vector2, radius: float) -> void:
-				var s := Snapshot.Projectile.new()
-				s.id = id
-				s.pos = pos
-				s.radius = radius
-				snap.projectiles.append(s))
+			_append_projectile.bind(snap))
 	return snap if ok else null
 
 
 ## Unpacks [param bytes] into caller-provided callbacks without allocating an
-## intermediate Snapshot. Returns false if [param bytes] don't hold a whole
-## snapshot.
+## intermediate Snapshot. Live and slain units both invoke [param on_unit];
+## slain units arrive with [constant Snapshot.STRUCK_LONG_AGO], 0 windup, and a
+## positive [param fade_ticks_left]. Returns false if [param bytes] don't hold
+## a whole snapshot.
 static func unpack_into(bytes: PackedByteArray, on_header: Callable, on_player: Callable,
 		on_unit: Callable, on_projectile: Callable) -> bool:
 	if bytes.size() < HEADER_SIZE:
 		return false
-	var buf := StreamPeerBuffer.new()
-	buf.data_array = bytes
-	_read_header(buf, on_header)
-	var player_count := buf.get_u8()
-	var unit_count := buf.get_u8()
-	var projectile_count := buf.get_u8()
+	var offset := _read_header(bytes, on_header)
+	var player_count := bytes[offset]
+	offset += U8_SIZE
+	var unit_count := bytes[offset]
+	offset += U8_SIZE
+	var slain_count := bytes[offset]
+	offset += U8_SIZE
+	var projectile_count := bytes[offset]
+	offset += U8_SIZE
 	for i in player_count:
-		if not _read_player(buf, on_player):
+		offset = _read_player(bytes, offset, on_player)
+		if offset < 0:
 			return false
-	if buf.get_available_bytes() != unit_count * UNIT_SIZE + projectile_count * PROJECTILE_SIZE:
+	var tail := (unit_count * UNIT_SIZE + slain_count * SLAIN_UNIT_SIZE
+			+ projectile_count * PROJECTILE_SIZE)
+	if bytes.size() - offset != tail:
 		return false
 	for i in unit_count:
-		_read_unit(buf, on_unit)
+		offset = _read_unit(bytes, offset, on_unit)
+	for i in slain_count:
+		offset = _read_slain_unit(bytes, offset, on_unit)
 	for i in projectile_count:
-		_read_projectile(buf, on_projectile)
+		offset = _read_projectile(bytes, offset, on_projectile)
 	return true
 
 
-static func _read_header(buf: StreamPeerBuffer, on_header: Callable) -> void:
-	var tick := buf.get_u32()
-	var layout_number := buf.get_u8()
-	var room_bits := buf.get_u8()
+static func _append_projectile(id: int, pos: Vector2, radius: float, snap: Snapshot) -> void:
+	var s := Snapshot.Projectile.new()
+	s.id = id
+	s.pos = pos
+	s.radius = radius
+	snap.projectiles.append(s)
+
+
+static func _packed_size(snap: Snapshot) -> int:
+	var total := (HEADER_SIZE + snap.units.size() * UNIT_SIZE
+			+ snap.slain.size() * SLAIN_UNIT_SIZE
+			+ snap.projectiles.size() * PROJECTILE_SIZE)
+	for p in snap.players:
+		total += PLAYER_SIZE + p.slot_ticks.size() * SLOT_TICKS_SIZE
+	return total
+
+
+static func _write_header(out: PackedByteArray, snap: Snapshot) -> int:
+	var offset := 0
+	out.encode_u32(offset, snap.tick)
+	offset += U32_SIZE
+	# Clients only compare it with the last one, so wrapping is harmless.
+	out[offset] = snap.layout_number & 0xff
+	offset += U8_SIZE
+	out[offset] = snap.door_bits | (ROOM_CLEARED if snap.room_cleared else 0)
+	offset += U8_SIZE
+	out.encode_u16(offset, snap.graphics_seed)
+	offset += U16_SIZE
+	out.encode_u16(offset, snap.run_ticks_left)
+	offset += U16_SIZE
+	out[offset] = snap.players.size()
+	offset += U8_SIZE
+	out[offset] = snap.units.size()
+	offset += U8_SIZE
+	out[offset] = snap.slain.size()
+	offset += U8_SIZE
+	out[offset] = snap.projectiles.size()
+	offset += U8_SIZE
+	return offset
+
+
+static func _write_player(out: PackedByteArray, offset: int, p: Snapshot.Player) -> int:
+	out[offset] = p.id
+	offset += U8_SIZE
+	offset = _encode_pos(out, offset, p.pos)
+	out[offset] = _encode_facing(p.facing)
+	offset += U8_SIZE
+	out[offset] = p.health
+	offset += U8_SIZE
+	out[offset] = ((PLAYER_CONNECTED if p.connected else 0)
+			| (PLAYER_INVULNERABLE if p.invulnerable else 0))
+	offset += U8_SIZE
+	var slot_count := p.slot_ticks.size()
+	out[offset] = slot_count
+	offset += U8_SIZE
+	for i in slot_count:
+		out[offset + i] = p.slot_ticks[i]
+	return offset + slot_count * SLOT_TICKS_SIZE
+
+
+static func _write_unit(out: PackedByteArray, offset: int, d: Snapshot.Unit) -> int:
+	out.encode_u16(offset, d.id)
+	offset += U16_SIZE
+	offset = _encode_pos(out, offset, d.pos)
+	out[offset] = _encode_facing(d.facing)
+	offset += U8_SIZE
+	out[offset] = d.unit_type
+	offset += U8_SIZE
+	out[offset] = d.ticks_since_struck
+	offset += U8_SIZE
+	out[offset] = roundi(d.charge_windup_ticks_left)
+	offset += U8_SIZE
+	return offset
+
+
+static func _write_slain_unit(out: PackedByteArray, offset: int, s: Snapshot.SlainUnit) -> int:
+	out.encode_u16(offset, s.id)
+	offset += U16_SIZE
+	offset = _encode_pos(out, offset, s.pos)
+	out[offset] = _encode_facing(s.facing)
+	offset += U8_SIZE
+	out[offset] = s.unit_type
+	offset += U8_SIZE
+	out[offset] = roundi(s.fade_ticks_left)
+	offset += U8_SIZE
+	return offset
+
+
+static func _write_projectile(out: PackedByteArray, offset: int, s: Snapshot.Projectile) -> int:
+	out.encode_u16(offset, s.id)
+	offset += U16_SIZE
+	offset = _encode_pos(out, offset, s.pos)
+	out[offset] = roundi(s.radius * RADIUS_SCALE)
+	offset += U8_SIZE
+	return offset
+
+
+static func _read_header(bytes: PackedByteArray, on_header: Callable) -> int:
+	var offset := 0
+	var tick := bytes.decode_u32(offset)
+	offset += U32_SIZE
+	var layout_number := bytes[offset]
+	offset += U8_SIZE
+	var room_bits := bytes[offset]
+	offset += U8_SIZE
 	var room_cleared := room_bits & ROOM_CLEARED != 0
 	var door_bits := room_bits & DOOR_BITS_MASK
-	var graphics_seed := buf.get_u16()
-	var run_ticks_left := buf.get_u16()
+	var graphics_seed := bytes.decode_u16(offset)
+	offset += U16_SIZE
+	var run_ticks_left := bytes.decode_u16(offset)
+	offset += U16_SIZE
 	on_header.call(tick, layout_number, door_bits, room_cleared, graphics_seed, run_ticks_left)
+	return offset
 
 
-## False if [param buf] runs out first.
-static func _read_player(buf: StreamPeerBuffer, on_player: Callable) -> bool:
-	if buf.get_available_bytes() < PLAYER_SIZE:
-		return false
-	var id := buf.get_u8()
-	var pos := _get_pos(buf)
-	var facing := _get_facing(buf)
-	var health := buf.get_u8()
-	var bits := buf.get_u8()
-	var slot_count := buf.get_u8()
-	if buf.get_available_bytes() < slot_count * SLOT_TICKS_SIZE:
-		return false
-	# [error, bytes].
-	var slot_ticks: PackedByteArray = buf.get_data(slot_count)[1]
+## Returns the offset past this player, or -1 if [param bytes] runs out first.
+static func _read_player(bytes: PackedByteArray, offset: int, on_player: Callable) -> int:
+	if bytes.size() - offset < PLAYER_SIZE:
+		return -1
+	var id := bytes[offset]
+	offset += U8_SIZE
+	var pos := _decode_pos(bytes, offset)
+	offset += POS_SIZE
+	var facing := _decode_facing(bytes[offset])
+	offset += U8_SIZE
+	var health := bytes[offset]
+	offset += U8_SIZE
+	var bits := bytes[offset]
+	offset += U8_SIZE
+	var slot_count := bytes[offset]
+	offset += U8_SIZE
+	var slot_bytes := slot_count * SLOT_TICKS_SIZE
+	if bytes.size() - offset < slot_bytes:
+		return -1
+	var slot_ticks := bytes.slice(offset, offset + slot_bytes)
 	on_player.call(id, pos, facing, health,
 			bits & PLAYER_CONNECTED != 0, bits & PLAYER_INVULNERABLE != 0, slot_ticks)
-	return true
+	return offset + slot_bytes
 
 
-static func _read_unit(buf: StreamPeerBuffer, on_unit: Callable) -> void:
-	var id := buf.get_u16()
-	var pos := _get_pos(buf)
-	var facing := _get_facing(buf)
-	var unit_type := buf.get_u8()
-	var ticks_since_struck := buf.get_u8()
-	var charge_windup := buf.get_u8()
-	var fade_left := buf.get_u8()
-	on_unit.call(id, pos, facing, unit_type, ticks_since_struck, charge_windup, fade_left)
+static func _read_unit(bytes: PackedByteArray, offset: int, on_unit: Callable) -> int:
+	var id := bytes.decode_u16(offset)
+	offset += U16_SIZE
+	var pos := _decode_pos(bytes, offset)
+	offset += POS_SIZE
+	var facing := _decode_facing(bytes[offset])
+	offset += U8_SIZE
+	var unit_type := bytes[offset]
+	offset += U8_SIZE
+	var ticks_since_struck := bytes[offset]
+	offset += U8_SIZE
+	var charge_windup := bytes[offset]
+	offset += U8_SIZE
+	on_unit.call(id, pos, facing, unit_type, ticks_since_struck, charge_windup, 0)
+	return offset
 
 
-static func _read_projectile(buf: StreamPeerBuffer, on_projectile: Callable) -> void:
-	var id := buf.get_u16()
-	var pos := _get_pos(buf)
-	var radius := buf.get_u8() / RADIUS_SCALE
+static func _read_slain_unit(bytes: PackedByteArray, offset: int, on_unit: Callable) -> int:
+	var id := bytes.decode_u16(offset)
+	offset += U16_SIZE
+	var pos := _decode_pos(bytes, offset)
+	offset += POS_SIZE
+	var facing := _decode_facing(bytes[offset])
+	offset += U8_SIZE
+	var unit_type := bytes[offset]
+	offset += U8_SIZE
+	var fade_left := bytes[offset]
+	offset += U8_SIZE
+	on_unit.call(id, pos, facing, unit_type, Snapshot.STRUCK_LONG_AGO, 0, fade_left)
+	return offset
+
+
+static func _read_projectile(bytes: PackedByteArray, offset: int, on_projectile: Callable) -> int:
+	var id := bytes.decode_u16(offset)
+	offset += U16_SIZE
+	var pos := _decode_pos(bytes, offset)
+	offset += POS_SIZE
+	var radius := bytes[offset] / RADIUS_SCALE
+	offset += U8_SIZE
 	on_projectile.call(id, pos, radius)
+	return offset
 
 
-static func _put_pos(out: StreamPeerBuffer, pos: Vector2) -> void:
-	out.put_u16(roundi(pos.x * POS_SCALE))
-	out.put_u16(roundi(pos.y * POS_SCALE))
+static func _encode_pos(out: PackedByteArray, offset: int, pos: Vector2) -> int:
+	out.encode_u16(offset, roundi(pos.x * POS_SCALE))
+	out.encode_u16(offset + U16_SIZE, roundi(pos.y * POS_SCALE))
+	return offset + POS_SIZE
 
 
-static func _get_pos(buf: StreamPeerBuffer) -> Vector2:
-	var x := buf.get_u16() / POS_SCALE
-	return Vector2(x, buf.get_u16() / POS_SCALE)
+static func _decode_pos(bytes: PackedByteArray, offset: int) -> Vector2:
+	var x := bytes.decode_u16(offset) / POS_SCALE
+	return Vector2(x, bytes.decode_u16(offset + U16_SIZE) / POS_SCALE)
 
 
-static func _put_facing(out: StreamPeerBuffer, facing: Vector2) -> void:
-	out.put_u8(posmod(roundi(facing.angle() / FACING_STEP), 0x100))
+static func _encode_facing(facing: Vector2) -> int:
+	return posmod(roundi(facing.angle() / FACING_STEP), 0x100)
 
 
-static func _get_facing(buf: StreamPeerBuffer) -> Vector2:
-	return Vector2.from_angle(buf.get_u8() * FACING_STEP)
+static func _decode_facing(encoded: int) -> Vector2:
+	return Vector2.from_angle(encoded * FACING_STEP)
