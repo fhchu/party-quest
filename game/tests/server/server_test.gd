@@ -145,12 +145,12 @@ func test_a_press_moves_the_level_selects_cursor_on_the_pressers_client() -> voi
 	assert_int(a.lobby.cursor).is_equal(1)
 
 
-## Readies [param a]'s seat, joined as [param session], puts its character
+## Readies [param a]'s seat, joined as [param account_id], puts its character
 ## in town's open doorway and waits for the level select; fails the test if
 ## it doesn't open.
-func _open_level_select(a: ServerDriver.TestClient, session: String) -> void:
+func _open_level_select(a: ServerDriver.TestClient, account_id: String) -> void:
 	var lobby := _d.server.lobby
-	lobby.set_ready(lobby.seat_of_account(session), true)
+	lobby.set_ready(lobby.seat_of_account(account_id), true)
 	assert_bool(await _d.until(func() -> bool: return lobby.world.room.cleared)).is_true()
 	lobby.world.players[a.player_id].pos = lobby.world.room.doors[0].wall.gap.get_center()
 	assert_bool(await _d.until(
