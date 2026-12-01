@@ -11,10 +11,13 @@ package main
 
 import (
 	"crypto/tls"
+	"errors"
 	"flag"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/quic-go/quic-go"
@@ -22,8 +25,13 @@ import (
 	"github.com/quic-go/webtransport-go"
 )
 
-// gamePath is where game traffic connects.
-const gamePath = "/game"
+const (
+	// gamePath is where game traffic connects.
+	gamePath = "/game"
+	// restartedMsg is logged when a start follows a crash in the same
+	// container.
+	restartedMsg = "restarted in the same container: the last start exited"
+)
 
 func main() {
 	addr := flag.String("addr", ":9080", "listen address: WebTransport on UDP, the web side on TCP")
@@ -34,9 +42,20 @@ func main() {
 	certFile := flag.String("cert", "", "TLS certificate file")
 	keyFile := flag.String("key", "", "TLS key file")
 	static := flag.String("static", "", "serve this directory on TCP: the compressed web export deploy/export-web.sh writes")
+	startMarker := flag.String("start-marker", "", "file created on first start in a container, so a later start logs a restart")
 	var origins originList
 	flag.Var(&origins, "origin", "a page origin allowed to open the game connection, such as https://lelize.com; repeatable (default: pages on this machine only)")
 	flag.Parse()
+
+	if *startMarker != "" {
+		restarted, err := noteStart(*startMarker)
+		if err != nil {
+			log.Fatalf("start marker: %v", err)
+		}
+		if restarted {
+			log.Print(restartedMsg)
+		}
+	}
 
 	c, err := loadCerts(*domain, *acmeCache, *certFile, *keyFile)
 	if err != nil {
@@ -139,4 +158,18 @@ func webHandler(staticDir, hash string) http.Handler {
 
 func webServer(addr string, h http.Handler) *http.Server {
 	return &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: readHeaderTimeout}
+}
+
+// noteStart reports whether marker already exists, creating it if not. A
+// container keeps its own files across a restart but a deploy makes a new
+// container, so an existing marker means this start follows a crash.
+func noteStart(marker string) (restarted bool, err error) {
+	f, err := os.OpenFile(marker, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return false, f.Close()
 }

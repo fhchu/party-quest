@@ -6,8 +6,8 @@
     {
       "uid": "pq-go-panic",
       "title": "A Go panic",
-      "expr": "sum(count_over_time({service=~\"backend|game\"} |= \"panic:\" [5m]))",
-      "summary": "The backend, or the relay in the game container, printed a Go panic. docker compose logs --tail=200 on the instance shows it."
+      "expr": "sum(count_over_time({service=~\"backend|relay\"} |= \"panic:\" [5m]))",
+      "summary": "The backend or the relay printed a Go panic. docker compose logs --tail=200 on the instance shows it."
     },
     {
       "uid": "pq-script-error",

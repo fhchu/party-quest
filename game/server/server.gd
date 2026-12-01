@@ -16,6 +16,9 @@ const LevelSelect := preload("res://server/level_select.gd")
 ## Loopback: browsers come through the relay on this machine.
 const BIND := "127.0.0.1"
 var net: Net
+## Address to listen on; overridden via BIND in containers so the relay
+## container can reach the game server on the Compose network.
+var bind_address := BIND
 ## Quit once the lobby is abandoned (see [method Lobby.is_abandoned]).
 ## For a launcher that starts a server per lobby.
 var exit_when_empty := false
@@ -77,7 +80,7 @@ func _physics_process(_delta: float) -> void:
 
 func start(port := Protocol.GAME_PORT) -> Error:
 	var peer := TcpServerPeer.new()
-	var err := peer.listen(port, BIND)
+	var err := peer.listen(port, bind_address)
 	if err != OK:
 		return err
 	lobby = Lobby.new(Time.get_ticks_msec())
@@ -91,7 +94,7 @@ func start(port := Protocol.GAME_PORT) -> Error:
 	net.ping_received.connect(_on_ping)
 	net.away_received.connect(_on_away)
 	net.level_chosen.connect(_on_level_chosen)
-	print("listening on %s:%d" % [BIND, port])
+	print("listening on %s:%d" % [bind_address, port])
 	return OK
 
 

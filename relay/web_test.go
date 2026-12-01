@@ -315,3 +315,26 @@ func TestRelayRefusesOtherSites(t *testing.T) {
 		t.Fatal("a page from another site connected, want it refused")
 	}
 }
+
+func TestNoteStartIsFalseOnceThenTrue(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "started")
+	steps := []struct {
+		name          string
+		wantRestarted bool
+	}{
+		{"first start", false},
+		{"second start", true},
+		{"third start", true},
+	}
+	for _, step := range steps {
+		t.Run(step.name, func(t *testing.T) {
+			got, err := noteStart(marker)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != step.wantRestarted {
+				t.Errorf("restarted = %v, want %v", got, step.wantRestarted)
+			}
+		})
+	}
+}
