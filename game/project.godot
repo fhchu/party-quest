@@ -23,6 +23,7 @@ gdscript/warnings/untyped_declaration=1
 window/size/viewport_width=320
 window/size/viewport_height=180
 window/stretch/mode="viewport"
+window/stretch/scale_mode="integer"
 
 [editor_plugins]
 
@@ -70,3 +71,4 @@ pointing/emulate_touch_from_mouse=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/lossless_compression/force_png=true
+2d/snap/snap_2d_transforms_to_pixel=true

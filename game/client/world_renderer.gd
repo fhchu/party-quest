@@ -227,7 +227,7 @@ func _draw() -> void:
 		_draw_player(own)
 	# On top, so a shot is seen up to the moment it hits.
 	for s in _view.projectiles:
-		draw_circle(s.pos, s.radius, PROJECTILE_COLOR)
+		draw_circle(s.pos.round(), s.radius, PROJECTILE_COLOR)
 
 
 ## Covers the whole viewport, walls included: they're drawn over it, so the
@@ -258,8 +258,10 @@ func _draw_unit(d: WorldView.Unit) -> void:
 			and GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
 	var appearance := ClientLoader.unit_appearances[d.unit_type]
 	var radius := appearance.radius
+	# Snapped to whole pixels so the circle's silhouette stays fixed as it moves.
+	var pos := d.pos.round()
 	# Drawn around the unit's center, with +x along its facing.
-	draw_set_transform(d.pos, d.facing.angle())
+	draw_set_transform(pos, d.facing.angle())
 	var body_color := FLASH_COLOR if flashing else appearance.color
 	draw_circle(Vector2.ZERO, radius, Color(body_color, body_color.a * alpha))
 	if appearance.nose_size > 0:
@@ -268,7 +270,7 @@ func _draw_unit(d: WorldView.Unit) -> void:
 	var label := (appearance.ready_label if _is_ready and appearance.ready_label
 			else appearance.label)
 	if label:
-		_draw_label(Vector2(d.pos.x, d.pos.y - radius - LABEL_GAP), label, alpha)
+		_draw_label(Vector2(pos.x, pos.y - radius - LABEL_GAP), label, alpha)
 
 
 ## Centered under [param rect], [constant LABEL_GAP] below it. Town's only
@@ -291,13 +293,15 @@ func _draw_charge_cue(d: WorldView.Unit) -> void:
 
 
 func _draw_player(p: WorldView.Player) -> void:
+	# Snapped to whole pixels so the circle's silhouette stays fixed as it moves.
+	var pos := p.pos.round()
 	var active := _active_looks(p)
 	for i: int in active:
 		if active[i].swing:
-			_draw_swing(p.pos, p.facing, active[i].swing, p.slot_ticks[i])
+			_draw_swing(pos, p.facing, active[i].swing, p.slot_ticks[i])
 	var color := Palette.player_color(p.id)
 	var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
-	draw_set_transform(p.pos)
+	draw_set_transform(pos)
 	if p.id == _my_id:
 		draw_circle(Vector2.ZERO, _player_radius, MARKING_COLOR)
 		draw_circle(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
