@@ -154,10 +154,10 @@ func test_the_item_buttons_circles_dont_overlap_and_keep_their_places() -> void:
 
 
 func test_level_select_swaps_item_buttons_and_joystick_for_back() -> void:
-	assert_bool((_controls().get_node("%BackButton") as Node2D).visible).is_false()
+	assert_bool((_controls().get_node("%BackButton") as Control).visible).is_false()
 	assert_bool(_joystick().visible).is_true()
 	_controls().show_buttons(true, null, null, true)
 	assert_bool((_controls().get_node("%Slot1Button") as Control).visible).is_false()
 	assert_bool((_controls().get_node("%Slot2Button") as Control).visible).is_false()
-	assert_bool((_controls().get_node("%BackButton") as Node2D).visible).is_true()
+	assert_bool((_controls().get_node("%BackButton") as Control).visible).is_true()
 	assert_bool(_joystick().visible).is_false()

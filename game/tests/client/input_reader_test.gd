@@ -86,11 +86,11 @@ func test_the_touch_back_button_presses_the_second_input_action() -> void:
 	var controls: Control = TouchControlsScene.instantiate()
 	_screen.add_child(controls)
 	controls.show_buttons(true, null, null, true)
-	var back := controls.get_node("%BackButton") as Node2D
+	var back_center := (controls.get_node("%BackButton") as Control).get_global_rect().get_center()
 	var pressed: Array[int] = []
 	reader.input_action_pressed.connect(func(index: int) -> void: pressed.append(index))
-	await _press(_touch(back.global_position))
-	await _press(_touch(back.global_position, false))
+	await _press(_touch(back_center))
+	await _press(_touch(back_center, false))
 	assert_array(pressed).is_equal([Protocol.InputAction.USE_ITEM_2])
 
 

@@ -32,14 +32,9 @@ enum WalkStyle {
 ## The default hurtbox's radius, in px.
 const DEFAULT_HURTBOX_RADIUS := 8.0
 
-# Built here, not as hurtbox's default: the export saves an object default
-# as null.
-static var _default_hurtbox := _circle(DEFAULT_HURTBOX_RADIUS)
-
-## Centered on it and turned with its facing, in px: what swings and
-## players touch, and what walls stop. Empty for the default circle; read
-## it with [method hurtbox_or_default].
-@export var hurtbox: Shape2D
+## Radius of the unit's round hurtbox, in px: what swings and players touch,
+## and what walls stop.
+@export var hurtbox_radius := DEFAULT_HURTBOX_RADIUS
 ## 0: swings can't damage it.
 @export var health := 2
 @export var pushed_by_swings := true
@@ -75,17 +70,6 @@ static var _default_hurtbox := _circle(DEFAULT_HURTBOX_RADIUS)
 ## Around another unit in its way, it heads for the way around in a
 ## straight line whatever its style.
 @export var walk_style := WalkStyle.STRAIGHT
-
-
-static func _circle(radius: float) -> CircleShape2D:
-	var circle := CircleShape2D.new()
-	circle.radius = radius
-	return circle
-
-
-## [member hurtbox], or the default circle when it's empty.
-func hurtbox_or_default() -> Shape2D:
-	return hurtbox if hurtbox else _default_hurtbox
 
 
 ## Its charge in [member attacks], or null.

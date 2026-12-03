@@ -64,9 +64,8 @@ func test_a_charge_cue_away_from_walls_is_its_whole_length() -> void:
 	d.facing = Vector2.RIGHT
 	d.charge_windup_ticks_left = 1
 	d.pos = RoomShape.floor_area().get_center()
-	var bounds := Units.CHARGER.hurtbox_or_default().get_rect()
 	assert_float(_east_reach(WorldRenderer.charge_cue_strip(d)[0])).is_equal_approx(
-			d.pos.x + bounds.end.x + charge.length, 0.001)
+			d.pos.x + Units.CHARGER.hurtbox_radius + charge.length, 0.001)
 
 
 ## How far east [param points] reach.
@@ -77,8 +76,8 @@ func _east_reach(points: PackedVector2Array) -> float:
 	return out
 
 
-func test_a_shield_facing_east_lies_inside_the_hurtbox_against_its_east_tangent() -> void:
-	var r := ClientLoader.player_hurtbox.get_rect().end.x
+func test_a_shield_facing_east_lies_inside_the_circle_against_its_east_tangent() -> void:
+	var r := ClientLoader.player_radius
 	var corners := WorldRenderer.shield_corners(Vector2.RIGHT, _shield_look(3.0, 10.0))
 	_assert_corners(corners, [
 		Vector2(r - 3, -5), Vector2(r, -5), Vector2(r, 5), Vector2(r - 3, 5),
@@ -86,7 +85,7 @@ func test_a_shield_facing_east_lies_inside_the_hurtbox_against_its_east_tangent(
 
 
 func test_a_shield_turns_with_its_holders_facing() -> void:
-	var r := ClientLoader.player_hurtbox.get_rect().end.y
+	var r := ClientLoader.player_radius
 	var corners := WorldRenderer.shield_corners(Vector2.DOWN, _shield_look(3.0, 10.0))
 	_assert_corners(corners, [
 		Vector2(5, r - 3), Vector2(5, r), Vector2(-5, r), Vector2(-5, r - 3),

@@ -13,9 +13,9 @@ extends Resource
 @export var wall_thickness := 0.0
 
 @export_group("Player")
-## Centered on the player's position, unturned: what walls stop and what
-## damage touches.
-@export var player_hurtbox: Shape2D
+## Radius of the player's hurtbox, in px: what walls stop and what damage
+## touches.
+@export var player_radius := 0.0
 ## A player's health at the start of each world, and the most a heal gives
 ## back.
 @export var player_max_health := 0

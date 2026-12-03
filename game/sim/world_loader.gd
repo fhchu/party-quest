@@ -69,13 +69,15 @@ static var levels := LEVELS
 
 ## The four walls by side, made once.
 static var _walls: Dictionary[Direction.Cardinal, WallPlan] = _make_walls()
+## Shared round hurtboxes by radius, in px: nothing changes a hurtbox.
+static var _circles: Dictionary[float, CircleShape2D] = {}
 
 # What WorldData copies.
 ## The arena, from its top-left corner, in px.
 static var arena: Rect2 = BALANCE.arena()
 ## The side of one square tile, in px.
 static var tile_size: float = BALANCE.tile_size
-static var player_hurtbox: Shape2D = BALANCE.player_hurtbox
+static var player_hurtbox: Shape2D = _circle(BALANCE.player_radius)
 static var player_max_health: int = BALANCE.player_max_health
 ## [member Player.walk_speed] as px a tick.
 static var walk_step := Player.walk_speed * GameTime.TICK_SEC
@@ -147,7 +149,7 @@ static func new_unit(type_number: int) -> Unit:
 	var d := Unit.new()
 	d.unit_type = type_number
 	# Shared by every unit of the unit type: nothing changes a hurtbox.
-	d.collider = unit_type.hurtbox_or_default()
+	d.collider = _circle(unit_type.hurtbox_radius)
 	d.damageable = unit_type.health > 0
 	d.health = unit_type.health
 	d.pushed_by_swings = unit_type.pushed_by_swings
@@ -277,6 +279,14 @@ static func _make_walls() -> Dictionary[Direction.Cardinal, WallPlan]:
 		wall.door_bit = RoomShape.door_bits(sides)
 		out[side] = wall
 	return out
+
+
+static func _circle(radius: float) -> CircleShape2D:
+	if not _circles.has(radius):
+		var circle := CircleShape2D.new()
+		circle.radius = radius
+		_circles[radius] = circle
+	return _circles[radius]
 
 
 static func _fire(attack: AttackFire) -> Fire:
