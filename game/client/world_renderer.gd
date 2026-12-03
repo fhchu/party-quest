@@ -8,7 +8,7 @@ extends Node2D
 const ClientLoader := preload("res://client/client_loader.gd")
 const WorldView := preload("res://client/world_view.gd")
 const Palette := preload("res://client/palette.gd")
-const LABEL_FONT: Font = preload("res://client/assets/fonts/Tiny5-Regular.ttf")
+const LABEL_FONT: Font = preload("res://client/assets/fonts/n0thumqn.ttf")
 
 ## The custom data layer on each floor tile: its density level, 0 for bare
 ## ground and higher for denser.
@@ -49,9 +49,9 @@ const OUTLINE_WIDTH := 1.0
 ## Straight edges around a round outline.
 const OUTLINE_SEGMENTS := 32
 const LABEL_COLOR := Color.WHITE
-const LABEL_FONT_SIZE := 8
+const LABEL_FONT_SIZE := 9
 ## Centered on the unit; wide enough for the longest label.
-const LABEL_WIDTH := 96.0
+const LABEL_WIDTH := 112.0
 ## From the top of the unit to the label's baseline.
 const LABEL_GAP := 2.0
 

@@ -29,4 +29,4 @@ unique_name_in_owner = true
 visible = false
 offset_left = 2.0
 offset_top = 2.0
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 9

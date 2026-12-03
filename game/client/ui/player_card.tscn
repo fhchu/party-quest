@@ -20,7 +20,7 @@ layout_mode = 2
 theme_override_constants/separation = 2
 
 [node name="IconSlot" type="Control" parent="Card/Row"]
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(22, 22)
 layout_mode = 2
 size_flags_vertical = 4
 
@@ -57,7 +57,7 @@ layout_mode = 2
 
 [node name="Bar" type="ProgressBar" parent="Card/Row/Text"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
 step = 1.0
