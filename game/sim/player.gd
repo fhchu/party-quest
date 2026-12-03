@@ -13,7 +13,7 @@ const DIRECTION_STEP := TAU / DIRECTIONS
 # WorldLoader converts the values below to ticks for the fields that count
 # in ticks.
 ## How fast it walks, in px/s.
-static var walk_speed := 160.0
+static var walk_speed := 80.0
 ## After damage or an invulnerable heal, how long no damage can hurt it.
 static var invulnerable_sec := 0.5
 

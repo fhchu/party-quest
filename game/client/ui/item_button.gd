@@ -7,7 +7,7 @@ extends "res://client/ui/round_button.gd"
 ## How big an icon draws, in px along its longer side, whatever its image's
 ## size.
 ## PLACEHOLDER (design): untuned.
-const ICON_SIZE := 64.0
+const ICON_SIZE := 32.0
 
 ## The input action it presses.
 @export var action: StringName

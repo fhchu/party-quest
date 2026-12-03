@@ -11,17 +11,17 @@ script = ExtResource("1_script")
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 alignment = 2
 
 [node name="Top" type="HBoxContainer" parent="Move"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 alignment = 1
 
 [node name="Up" type="PanelContainer" parent="Move/Top"]
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"KeyCap"
@@ -36,11 +36,11 @@ vertical_alignment = 1
 [node name="Bottom" type="HBoxContainer" parent="Move"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 alignment = 1
 
 [node name="Left" type="PanelContainer" parent="Move/Bottom"]
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"KeyCap"
@@ -53,7 +53,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Down" type="PanelContainer" parent="Move/Bottom"]
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"KeyCap"
@@ -66,7 +66,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Right" type="PanelContainer" parent="Move/Bottom"]
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"KeyCap"
@@ -88,11 +88,11 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 alignment = 2
 
 [node name="UseItem1Key" type="PanelContainer" parent="Slot1"]
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -115,11 +115,11 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 alignment = 2
 
 [node name="UseItem2Key" type="PanelContainer" parent="Slot2"]
-custom_minimum_size = Vector2(12, 12)
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2

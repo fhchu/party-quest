@@ -12,12 +12,12 @@ script = ExtResource("1_a2ehs")
 [sub_resource type="Resource" id="Resource_chrg1"]
 script = ExtResource("3_ckh1r")
 unit_type = ExtResource("5_chrg1")
-offset = Vector2(-64, -80)
+offset = Vector2(-32, -40)
 
 [sub_resource type="Resource" id="Resource_nbt13"]
 script = ExtResource("3_ckh1r")
 unit_type = ExtResource("2_kbtua")
-offset = Vector2(64, -80)
+offset = Vector2(32, -40)
 
 [resource]
 script = ExtResource("4_pyyy0")

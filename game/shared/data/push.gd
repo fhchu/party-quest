@@ -3,7 +3,7 @@ extends RefCounted
 ## what it hits, and for how long. A swing always pushes this way.
 
 ## In px/s.
-const DEFAULT_SPEED := 240.0
+const DEFAULT_SPEED := 120.0
 const DEFAULT_SEC := 1 / 6.0
 
 

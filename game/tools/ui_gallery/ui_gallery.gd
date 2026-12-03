@@ -10,11 +10,11 @@ const Shots := preload("res://tools/ui_gallery/shots.gd")
 const GameRenderer := preload("res://client/game_renderer.gd")
 const GameRendererScene := preload("res://client/game_renderer.tscn")
 
-## Shots are drawn at this multiple of the game's base resolution, as a
-## browser window that size would show them.
-const SHOT_SCALE := 2
+## Shots are drawn at the base resolution and nearest-scaled by this factor,
+## as the game's viewport stretch mode shows them.
+const SHOT_SCALE := 4
 ## Thumbnails on the contact sheet, as a multiple of the base resolution.
-const SHEET_SCALE := 1.5
+const SHEET_SCALE := 3.0
 const SHEET_COLUMNS := 2
 const SHEET_GAP := 16
 const SHEET_CAPTION_SIZE := 20
@@ -69,12 +69,14 @@ func _run() -> void:
 	quit()
 
 
-## [param shot] drawn at [constant SHOT_SCALE] times [param base]. Lifts its
-## thumb before freeing it, so nothing it pressed stays held.
+## [param shot] drawn at [param base] and nearest-scaled by [constant
+## SHOT_SCALE]. Lifts its thumb before freeing it, so nothing it pressed
+## stays held.
 func _render_shot(shot: Shots.Shot, base: Vector2i) -> Image:
 	var vp := _show_shot(shot, base)
 	await _settle()
 	var image := vp.get_texture().get_image()
+	image.resize(base.x * SHOT_SCALE, base.y * SHOT_SCALE, Image.INTERPOLATE_NEAREST)
 	if not shot.thumb.is_empty():
 		var lift := InputEventScreenTouch.new()
 		lift.position = shot.thumb[-1]
@@ -83,14 +85,11 @@ func _render_shot(shot: Shots.Shot, base: Vector2i) -> Image:
 	return image
 
 
-## A viewport drawing [param shot] at [constant SHOT_SCALE] times [param base].
+## A viewport drawing [param shot] at [param base], as the game's viewport
+## stretch mode does.
 func _show_shot(shot: Shots.Shot, base: Vector2i) -> SubViewport:
 	var vp := SubViewport.new()
-	vp.size = base * SHOT_SCALE
-	# Lays the UI out at the base size and draws it scaled, as the game's
-	# canvas_items stretch mode does.
-	vp.size_2d_override = base
-	vp.size_2d_override_stretch = true
+	vp.size = base
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
 	var game_renderer: GameRenderer = GameRendererScene.instantiate()
@@ -178,6 +177,7 @@ func _build_sheet(
 		cell.add_child(caption)
 		var thumb := TextureRect.new()
 		thumb.texture = ImageTexture.create_from_image(images[i])
+		thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb.custom_minimum_size = Vector2(base) * SHEET_SCALE
 		cell.add_child(thumb)

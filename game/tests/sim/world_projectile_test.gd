@@ -33,7 +33,7 @@ func _add_shot_at_player(ticks: int) -> Projectile:
 
 
 func test_a_turret_fires_at_its_locked_spot_at_its_speed() -> void:
-	var d := _add_unit(_player().pos + Vector2(-100, -100), Units.turret_type)
+	var d := _add_unit(_player().pos + Vector2(-50, -50), Units.turret_type)
 	d.attack_interval_ticks = 10
 	d.attack_ticks_left = 10
 	var fire := Fire.new()

@@ -12,16 +12,16 @@ script = ExtResource("1_trcnd")
 [sub_resource type="Resource" id="Resource_trshc"]
 script = ExtResource("3_trdum")
 unit_type = ExtResource("2_trshc")
-offset = Vector2(-80, -80)
+offset = Vector2(-40, -40)
 
 [sub_resource type="Resource" id="Resource_trctr"]
 script = ExtResource("3_trdum")
 unit_type = ExtResource("5_trctr")
-offset = Vector2(80, -80)
+offset = Vector2(40, -40)
 
 [resource]
 script = ExtResource("4_trrom")
 units = Array[ExtResource("3_trdum")]([SubResource("Resource_trshc"), SubResource("Resource_trctr")])
 clear_when = Array[ExtResource("1_trcnd")]([SubResource("Resource_trclr")])
-spawn = Vector2(320, 304)
+spawn = Vector2(160, 152)
 spawn_facing = 0

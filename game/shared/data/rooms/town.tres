@@ -9,16 +9,16 @@
 [sub_resource type="Resource" id="Resource_qp8xu"]
 script = ExtResource("2_krsy6")
 unit_type = ExtResource("3_rlbh8")
-offset = Vector2(0, -80)
+offset = Vector2(0, -40)
 on_hit = "toggle_ready"
 
 [sub_resource type="Resource" id="Resource_shld1"]
 script = ExtResource("2_krsy6")
 unit_type = ExtResource("4_shld1")
-offset = Vector2(240, 0)
+offset = Vector2(120, 0)
 on_hit = "toggle_shield"
 
 [resource]
 script = ExtResource("5_bk64f")
 units = Array[ExtResource("2_krsy6")]([SubResource("Resource_qp8xu"), SubResource("Resource_shld1")])
-spawn = Vector2(320, 176)
+spawn = Vector2(160, 88)

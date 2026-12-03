@@ -36,7 +36,8 @@ check_private_members() {
 check_banned_word() {
 	local found
 	local words='stand|stands|standing|stood|take|takes|taking|took|taken|takeover' # allow-synonyms
-	found="$(git grep --untracked -nIiwE "$words" -- ':!game/addons' | grep -v allow-synonyms)"
+	# Third-party addons and verbatim license texts aren't ours to reword.
+	found="$(git grep --untracked -nIiwE "$words" -- ':!game/addons' ':!game/client/assets/fonts/OFL.txt' | grep -v allow-synonyms)"
 	if [ -n "$found" ]; then
 		echo "$found"
 		echo "Say which meaning instead (.agents/rules/style.md, Names)."
