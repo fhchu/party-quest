@@ -54,6 +54,7 @@ const LABEL_WIDTH := 112.0
 const LABEL_GAP := 2.0
 
 static var _player_radius: float = ClientLoader.player_radius
+static var _player_texture: Texture2D = ClientLoader.player_texture
 
 ## Under each shut door in town until everyone is ready.
 const WAITING_TEXT := "WAITING FOR READY"
@@ -161,6 +162,7 @@ static func unit_alpha(u: WorldView.Unit) -> float:
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
 	var tile_set: TileSet = load("res://client/assets/textures/grass.tres")
 	if not tile_set:
 		push_error("No floor tiles; drawing the floor flat.")
@@ -293,26 +295,34 @@ func _draw_charge_cue(d: WorldView.Unit) -> void:
 
 
 func _draw_player(p: WorldView.Player) -> void:
-	# Snapped to whole pixels so the circle's silhouette stays fixed as it moves.
+	# Snapped to whole pixels so the sprite/circle silhouette stays fixed as it moves.
 	var pos := p.pos.round()
 	var active := _active_looks(p)
 	for i: int in active:
 		if active[i].swing:
 			_draw_swing(pos, p.facing, active[i].swing, p.slot_ticks[i])
-	var color := Palette.player_color(p.id)
-	var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
 	draw_set_transform(pos)
-	if p.id == _my_id:
-		draw_circle(Vector2.ZERO, _player_radius, MARKING_COLOR)
-		draw_circle(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
+	if _player_texture:
+		var sprite_size := _player_texture.get_size()
+		var sprite_pos := Vector2(-sprite_size.x / 2.0, _player_radius - sprite_size.y)
+		var tint := Color.WHITE.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else Color.WHITE
+		if p.invulnerable:
+			tint.a = INVULNERABLE_COLOR.a
+		draw_texture(_player_texture, sprite_pos, tint)
 	else:
-		draw_circle(Vector2.ZERO, _player_radius, fill)
-	draw_line(Vector2.ZERO, p.facing * _player_radius, MARKING_COLOR, FACING_WIDTH)
+		var color := Palette.player_color(p.id)
+		var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
+		if p.id == _my_id:
+			draw_circle(Vector2.ZERO, _player_radius, MARKING_COLOR)
+			draw_circle(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
+		else:
+			draw_circle(Vector2.ZERO, _player_radius, fill)
+		draw_line(Vector2.ZERO, p.facing * _player_radius, MARKING_COLOR, FACING_WIDTH)
+		if p.invulnerable:
+			draw_circle(Vector2.ZERO, _player_radius, INVULNERABLE_COLOR)
 	for look: ClientLoader.ItemLook in active.values():
 		if look.shield:
 			draw_colored_polygon(shield_corners(p.facing, look.shield), SHIELD_COLOR)
-	if p.invulnerable:
-		draw_circle(Vector2.ZERO, _player_radius, INVULNERABLE_COLOR)
 	draw_set_transform(Vector2.ZERO)
 
 

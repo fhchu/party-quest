@@ -19,10 +19,13 @@ const UNITS: Units = preload("res://shared/data/units.tres")
 const ITEMS: Items = preload("res://shared/data/items.tres")
 const GOLD: Item = preload("res://shared/data/items/item_gold.tres")
 const LEVELS: Levels = preload("res://shared/data/levels.tres")
-## Where each [member Item.icon_file] and [constant CURSOR_FILE] are.
+## Where each [member Item.icon_file], [constant CURSOR_FILE] and
+## [constant PLAYER_SPRITE_FILE] are.
 const TEXTURE_DIR := "res://client/assets/textures/"
 ## The level select's cursor, pointing right.
 const CURSOR_FILE := "ui_cursor.png"
+## The player sprite, anchored to the hitbox by its bottom edge.
+const PLAYER_SPRITE_FILE := "sprite_player.png"
 
 ## Radius of a player's round body, in px.
 static var player_radius: float = BALANCE.player_radius
@@ -37,6 +40,8 @@ static var item_looks: Array[ItemLook] = _make_item_looks()
 static var level_count: int = LEVELS.runs.size()
 ## Null where the art isn't checked out.
 static var cursor_texture: Texture2D = _load_texture(CURSOR_FILE)
+## Null where the art isn't checked out.
+static var player_texture: Texture2D = _load_texture(PLAYER_SPRITE_FILE)
 ## Inside the walls, in px.
 static var floor_area := RoomShape.floor_area()
 ## How to draw each unit type, by its number in snapshots.
