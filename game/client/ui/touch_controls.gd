@@ -89,13 +89,5 @@ func _place_buttons() -> void:
 			BACK_MARGIN.x, minf(_back_floor, size.y) - BACK_MARGIN.y - _back_button.size.y)
 
 
-## Presses or releases [constant BACK_ACTION] as its key does.
 func _press_back(down: bool) -> void:
-	if down:
-		Input.action_press(BACK_ACTION)
-	else:
-		Input.action_release(BACK_ACTION)
-	var event := InputEventAction.new()
-	event.action = BACK_ACTION
-	event.pressed = down
-	get_viewport().push_input(event, true)
+	ItemButton.press_action(get_viewport(), BACK_ACTION, down)
