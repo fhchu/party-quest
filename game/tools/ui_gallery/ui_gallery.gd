@@ -10,8 +10,8 @@ const Shots := preload("res://tools/ui_gallery/shots.gd")
 const GameRenderer := preload("res://client/game_renderer.gd")
 const GameRendererScene := preload("res://client/game_renderer.tscn")
 
-## Shots are drawn at [param base] × this factor with [param base] as the 2D
-## size override, matching canvas_items stretch mode.
+## Shots are drawn at the base resolution × this factor with the base
+## resolution as the 2D size override, matching canvas_items stretch mode.
 const SHOT_SCALE := 4
 ## Thumbnails on the contact sheet, as a multiple of the base resolution.
 const SHEET_SCALE := 3.0
