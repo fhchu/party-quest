@@ -3,13 +3,6 @@
 [ext_resource type="Script" uid="uid://dvjc8tp42bbhn" path="res://client/ui/touch_controls.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://client/ui/item_button.tscn" id="2_item_button"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back"]
-bg_color = Color(1, 1, 1, 0.2)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_base"]
 bg_color = Color(1, 1, 1, 0.12)
 corner_radius_top_left = 24
@@ -25,6 +18,13 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back"]
+bg_color = Color(1, 1, 1, 0.2)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="TouchControls" type="Control" unique_id=945282302]
 layout_mode = 3
@@ -244,10 +244,11 @@ shortcut_feedback = true
 shortcut_in_tooltip = true
 action = &"use_item_2"
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="." unique_id=1160159104]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(32, 16)
+layout_mode = 0
 offset_right = 32.0
 offset_bottom = 16.0
 focus_mode = 0

@@ -1,9 +1,9 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://bhkrabymuexh6"]
 
-[ext_resource type="Script" path="res://shared/data/condition.gd" id="1_sccnd"]
-[ext_resource type="Script" path="res://shared/data/passage.gd" id="2_scpsg"]
-[ext_resource type="Resource" path="res://shared/data/rooms/turret_room.tres" id="3_scrom"]
-[ext_resource type="Script" path="res://shared/data/run_setup.gd" id="4_scrun"]
+[ext_resource type="Script" uid="uid://uiq8e7kfble" path="res://shared/data/condition.gd" id="1_sccnd"]
+[ext_resource type="Script" uid="uid://7k1p6daihskg" path="res://shared/data/passage.gd" id="2_scpsg"]
+[ext_resource type="Resource" uid="uid://bj0yjrmj1hwlx" path="res://shared/data/rooms/turret_room.tres" id="3_scrom"]
+[ext_resource type="Script" uid="uid://by28b0quq0m6f" path="res://shared/data/run_setup.gd" id="4_scrun"]
 
 [sub_resource type="Resource" id="Resource_scdwn"]
 script = ExtResource("1_sccnd")
