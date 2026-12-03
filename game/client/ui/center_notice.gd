@@ -1,6 +1,7 @@
 extends CenterContainer
-## One line in the middle of the screen: connecting, reconnecting, why the
-## server turned this player away, or the run's outcome. Hidden when empty.
+## A notice in the middle of the screen: connecting, reconnecting, why the
+## server turned this player away, or the run's outcome. Wraps when wider
+## than [constant MAX_TEXT_WIDTH]; hidden when empty.
 
 ## Widest a notice may grow before wrapping to a second line, in px.
 const MAX_TEXT_WIDTH := 280.0

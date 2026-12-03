@@ -31,8 +31,9 @@ check_private_members() {
 
 # check_banned_word: fails on any form of the words .agents/rules/style.md bans
 # (Names: "Never ... in any form"), in tracked files and new ones not yet
-# added, outside game/addons. A line holding the marker allow-synonyms is
-# skipped; only the rule itself and this pattern need it.
+# added, outside game/addons and verbatim third-party license texts. A line
+# holding the marker allow-synonyms is skipped; only the rule itself and this
+# pattern need it.
 check_banned_word() {
 	local found
 	local words='stand|stands|standing|stood|take|takes|taking|took|taken|takeover' # allow-synonyms
