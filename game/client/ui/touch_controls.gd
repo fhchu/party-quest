@@ -19,10 +19,10 @@ const MOVE_AREA_RATIO := 1.0 / 3.0
 const SLOT_1_CENTER_RATIO := Vector2(0.85, 0.65)
 ## Where slot 2's button's center is from slot 1's, in px: down
 ## and to the left. PLACEHOLDER (design): untuned.
-const SLOT_2_OFFSET := Vector2(-70.0, 70.0)
+const SLOT_2_OFFSET := Vector2(-35.0, 35.0)
 ## From the left edge, and from what it sits on (see [method set_back_floor]),
 ## to the Back button's nearest corner, in px. PLACEHOLDER (design): untuned.
-const BACK_MARGIN := Vector2(8.0, 8.0)
+const BACK_MARGIN := Vector2(4.0, 4.0)
 
 @onready var _joystick: VirtualJoystick = %Joystick
 @onready var _slot_1_button: ItemButton = %Slot1Button

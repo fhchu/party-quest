@@ -13,7 +13,7 @@ const SHOT_RADIUS := 4.0
 
 ## A turret straight above the player, facing it.
 func _add_turret() -> Unit:
-	var d := _add_unit(_player().pos + Vector2(0, -100), Units.turret_type)
+	var d := _add_unit(_player().pos + Vector2(0, -50), Units.turret_type)
 	d.attack_interval_ticks = FIRE_INTERVAL_TICKS
 	d.attack_ticks_left = FIRE_INTERVAL_TICKS
 	var fire := Fire.new()

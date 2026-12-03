@@ -20,20 +20,20 @@ script = ExtResource("1_script")
 [node name="Gold" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-offset_left = 4.0
-offset_top = 2.0
-offset_right = 4.0
-offset_bottom = 2.0
+offset_left = 2.0
+offset_top = 1.0
+offset_right = 2.0
+offset_bottom = 1.0
 
 [node name="TopRight" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -4.0
-offset_top = 2.0
-offset_right = -4.0
-offset_bottom = 2.0
+offset_left = -2.0
+offset_top = 1.0
+offset_right = -2.0
+offset_bottom = 1.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 0
@@ -47,18 +47,18 @@ horizontal_alignment = 2
 [node name="Stats" type="HBoxContainer" parent="TopRight"]
 layout_mode = 2
 alignment = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="Fps" type="Label" parent="TopRight/Stats"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(28, 0)
+custom_minimum_size = Vector2(20, 0)
 layout_mode = 2
 theme_type_variation = &"SmallText"
 horizontal_alignment = 2
 
 [node name="Ping" type="Label" parent="TopRight/Stats"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(28, 0)
+custom_minimum_size = Vector2(20, 0)
 layout_mode = 2
 theme_type_variation = &"SmallText"
 horizontal_alignment = 2
@@ -69,14 +69,14 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 2.0
-offset_top = -2.0
-offset_right = -2.0
-offset_bottom = -2.0
+offset_left = 1.0
+offset_top = -1.0
+offset_right = -1.0
+offset_bottom = -1.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="Prompts" parent="Bottom" instance=ExtResource("4_prompts")]
 unique_name_in_owner = true

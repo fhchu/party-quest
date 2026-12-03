@@ -30,7 +30,7 @@ enum WalkStyle {
 }
 
 ## The default hurtbox's radius, in px.
-const DEFAULT_HURTBOX_RADIUS := 16.0
+const DEFAULT_HURTBOX_RADIUS := 8.0
 
 # Built here, not as hurtbox's default: the export saves an object default
 # as null.

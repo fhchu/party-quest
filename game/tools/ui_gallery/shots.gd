@@ -53,21 +53,21 @@ const NOT_READY := LobbyState.Participation.NOT_READY
 const READY := LobbyState.Participation.READY
 const SPECTATING := LobbyState.Participation.SPECTATING
 # Where players are in the shots, by seat number.
-const TWO_SPOTS := { 1: Vector2(160, 230), 2: Vector2(470, 210) }
-const THREE_SPOTS := { 1: Vector2(200, 230), 2: Vector2(450, 220), 3: Vector2(330, 280) }
+const TWO_SPOTS := { 1: Vector2(80, 115), 2: Vector2(235, 105) }
+const THREE_SPOTS := { 1: Vector2(100, 115), 2: Vector2(225, 110), 3: Vector2(165, 140) }
 const FOUR_SPOTS := {
-	1: Vector2(205, 100),
-	2: Vector2(300, 240),
-	3: Vector2(120, 120),
-	4: Vector2(500, 260),
+	1: Vector2(102, 50),
+	2: Vector2(150, 120),
+	3: Vector2(60, 60),
+	4: Vector2(250, 130),
 }
 ## P1 at the open north door, the others following.
-const DOOR_SPOTS := { 1: Vector2(320, 26), 2: Vector2(300, 70), 3: Vector2(350, 90) }
+const DOOR_SPOTS := { 1: Vector2(160, 13), 2: Vector2(150, 35), 3: Vector2(175, 45) }
 ## Where the thumb lands on the joystick, and how far it pushes from there.
-const THUMB_DOWN := Vector2(90, 270)
-const THUMB_PUSH := Vector2(28, -20)
+const THUMB_DOWN := Vector2(45, 135)
+const THUMB_PUSH := Vector2(14, -10)
 ## P1 touching the enemy.
-const HURT_SPOTS := { 1: Vector2(305, 96), 2: Vector2(350, 140), 3: Vector2(120, 250) }
+const HURT_SPOTS := { 1: Vector2(152, 48), 2: Vector2(175, 70), 3: Vector2(60, 125) }
 
 
 ## In the order the gallery lays them out.
@@ -272,7 +272,7 @@ static func _charge_cue_view(ticks_left: int) -> Snapshot:
 static func _charge_cue_at_wall_view(ticks_left: int) -> Snapshot:
 	var view := _charge_cue_view(ticks_left)
 	var charger := view.units[0]
-	charger.pos.y = WorldState.data.floor_area.position.y + 40
+	charger.pos.y = WorldState.data.floor_area.position.y + 20
 	charger.facing = Vector2(-1, -1).normalized()
 	return view
 

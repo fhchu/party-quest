@@ -12,11 +12,11 @@ unit_type = ExtResource("2_614m2")
 [sub_resource type="Resource" id="Resource_icrv5"]
 script = ExtResource("3_b46by")
 unit_type = ExtResource("2_614m2")
-offset = Vector2(0, -80)
+offset = Vector2(0, -40)
 
 [resource]
 script = ExtResource("4_omi8h")
 units = Array[ExtResource("3_b46by")]([SubResource("Resource_icrv5")])
 clear_when = Array[ExtResource("1_r11cy")]([SubResource("Resource_e1dr0")])
-spawn = Vector2(320, 304)
+spawn = Vector2(160, 152)
 spawn_facing = 0

@@ -3,10 +3,10 @@ extends "res://shared/data/attacks/attack.gd"
 ## and seconds. It hurts and pushes like touching the unit.
 
 ## In px/s.
-@export var speed := 320.0
+@export var speed := 160.0
 ## How far one charge moves the unit, in px. It charges only at a target
 ## whose edge is this close to its own, along the line between them.
-@export var length := 160.0
+@export var length := 80.0
 ## How long it slows before the charge ends: steadily, from [member speed]
 ## to [member brake_end_speed], over the last of its length.
 @export var brake_sec := 0.4
@@ -17,4 +17,4 @@ extends "res://shared/data/attacks/attack.gd"
 ## and can attack.
 @export var cooldown_sec := 0.4
 ## Its walk speed as the cooldown starts, in px/s.
-@export var cooldown_walk_speed := 24.0
+@export var cooldown_walk_speed := 12.0

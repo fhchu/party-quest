@@ -8,12 +8,11 @@ extends Node2D
 const ClientLoader := preload("res://client/client_loader.gd")
 const WorldView := preload("res://client/world_view.gd")
 const Palette := preload("res://client/palette.gd")
+const LABEL_FONT: Font = preload("res://client/assets/fonts/n0thumqn.ttf")
 
 ## The custom data layer on each floor tile: its density level, 0 for bare
 ## ground and higher for denser.
 const DENSITY_LEVEL_DATA := "density_level"
-## Each pixel of a floor tile is drawn this many screen px across.
-const FLOOR_SCALE := 2
 ## How often each density level is picked, relative to the others, sparsest
 ## first: one per level in client/assets/textures/grass.tres, which must have a
 ## tile at each.
@@ -45,16 +44,16 @@ const WALL_COLOR := Color(0.15, 0.3, 0.15)
 const DOOR_COLOR := Color(0.45, 0.3, 0.15)
 ## Facing marks and your own player's outline.
 const MARKING_COLOR := Color.WHITE
-const FACING_WIDTH := 2.0
+const FACING_WIDTH := 1.0
 const OUTLINE_WIDTH := 1.0
 ## Straight edges around a round outline.
 const OUTLINE_SEGMENTS := 32
 const LABEL_COLOR := Color.WHITE
-const LABEL_FONT_SIZE := 8
+const LABEL_FONT_SIZE := 9
 ## Centered on the unit; wide enough for the longest label.
-const LABEL_WIDTH := 120.0
+const LABEL_WIDTH := 112.0
 ## From the top of the unit to the label's baseline.
-const LABEL_GAP := 3.0
+const LABEL_GAP := 2.0
 
 static var _player_hurtbox: Shape2D = ClientLoader.player_hurtbox
 
@@ -182,8 +181,7 @@ func _ready() -> void:
 	_floor = TileMapLayer.new()
 	_floor.tile_set = tile_set
 	_density_tiles = tiles_by_density(_floor.tile_set)
-	_floor.scale = Vector2.ONE * FLOOR_SCALE
-	# Whole tile pixels, not blurred, at FLOOR_SCALE.
+	# Whole tile pixels, not blurred.
 	_floor.texture_filter = TEXTURE_FILTER_NEAREST
 	# Under the walls and everything else this node draws.
 	_floor.z_index = -1
@@ -249,7 +247,7 @@ func _draw() -> void:
 ## last row may be cut off at its bottom edge. Each density level's tiles are
 ## picked from evenly.
 func _fill_floor() -> void:
-	var cell := Vector2(_floor.tile_set.tile_size * FLOOR_SCALE)
+	var cell := Vector2(_floor.tile_set.tile_size)
 	var cells := Vector2i((get_viewport_rect().size / cell).ceil())
 	var levels := floor_density(_floor_seed, cells, DENSITY_WEIGHTS)
 	var rng := RandomNumberGenerator.new()
@@ -295,7 +293,7 @@ func _draw_label_below(rect: Rect2, text: String) -> void:
 
 ## Centered on [param baseline_center].
 func _draw_label(baseline_center: Vector2, text: String, alpha := 1.0) -> void:
-	draw_string(ThemeDB.fallback_font, baseline_center - Vector2(LABEL_WIDTH / 2, 0), text,
+	draw_string(LABEL_FONT, baseline_center - Vector2(LABEL_WIDTH / 2, 0), text,
 			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE,
 			Color(LABEL_COLOR, LABEL_COLOR.a * alpha))
 

@@ -8,15 +8,15 @@
 
 [sub_resource type="Resource" id="Resource_fire"]
 script = ExtResource("2_boss2")
-projectile_radius = 10.0
+projectile_radius = 5.0
 
 [sub_resource type="Resource" id="Resource_charge"]
 script = ExtResource("3_boss3")
-length = 288.0
+length = 144.0
 aim_lock_sec = 0.6
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_boss"]
-radius = 32.0
+radius = 16.0
 
 [resource]
 script = ExtResource("1_boss1")
@@ -26,4 +26,4 @@ health = 5
 pushed_by_swings = false
 attacks = Array[ExtResource("9_attack")]([SubResource("Resource_fire"), SubResource("Resource_charge")])
 attack_choice = 2
-walk_speed = 48.0
+walk_speed = 24.0

@@ -55,9 +55,9 @@ func test_two_on_top_of_each_other_go_opposite_ways() -> void:
 
 
 func test_a_unit_that_doesnt_walk_isnt_moved_by_crowding() -> void:
-	var still := _add_walker(Vector2(0, -100))
+	var still := _add_walker(Vector2(0, -50))
 	still.walk_step = 0.0
-	_add_walker(Vector2(RADIUS, -100))
+	_add_walker(Vector2(RADIUS, -50))
 	var pos := still.pos
 	_advance(10)
 	assert_vector(still.pos).is_equal(pos)
@@ -94,8 +94,8 @@ func test_footprint_radius_updates_when_collider_is_reassigned() -> void:
 
 
 func test_it_walks_around_a_unit_in_its_way() -> void:
-	var d := _add_walker(Vector2(0, -100))
-	var still := _add_walker(Vector2(0, -50))
+	var d := _add_walker(Vector2(0, -60))
+	var still := _add_walker(Vector2(0, -30))
 	still.walk_step = 0.0
 	WorldSimulator.step(world)
 	assert_float(absf(d.move.x)).is_greater(0.0)

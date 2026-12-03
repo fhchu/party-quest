@@ -13,4 +13,4 @@ aim_lock_sec = 0.6
 script = ExtResource("1_chrg1")
 appearance = ExtResource("8_appr")
 attacks = Array[ExtResource("9_attack")]([SubResource("Resource_charge")])
-walk_speed = 48.0
+walk_speed = 24.0
