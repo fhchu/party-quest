@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends Control
 ## The level select over town: a numbered square per level in a row, and the
 ## cursor pointing at the party's chosen one. The whole party moves one
 ## cursor; the server says where it is. Tapping or clicking a square chooses

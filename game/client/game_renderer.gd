@@ -14,6 +14,7 @@ const CenterNotice := preload("res://client/ui/center_notice.gd")
 const LevelSelect := preload("res://client/ui/level_select.gd")
 
 @onready var _world: WorldRenderer = %World
+@onready var _ui_viewport: SubViewport = %UIViewport
 @onready var _level_select: LevelSelect = %LevelSelect
 @onready var _lobby_ui: LobbyUI = %LobbyUI
 @onready var _notice: CenterNotice = %Notice
@@ -22,6 +23,9 @@ const LevelSelect := preload("res://client/ui/level_select.gd")
 
 
 func _ready() -> void:
+	_ui_viewport.size = Vector2i(
+			ProjectSettings.get_setting("display/window/size/viewport_width"),
+			ProjectSettings.get_setting("display/window/size/viewport_height"))
 	_level_select.level_tapped.connect(level_tapped.emit)
 
 

@@ -32,7 +32,12 @@ static func press_action(viewport: Viewport, input_action: StringName, down: boo
 	var event := InputEventAction.new()
 	event.action = input_action
 	event.pressed = down
-	viewport.push_input(event, true)
+	# Walk out of any SubViewportContainer so the action reaches InputReader on
+	# the outer viewport.
+	var target := viewport
+	while target is SubViewport and target.get_parent() is SubViewportContainer:
+		target = target.get_parent().get_viewport()
+	target.push_input(event, true)
 
 
 func _ready() -> void:

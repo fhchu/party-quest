@@ -3,6 +3,9 @@ extends GdUnitTestSuite
 
 const InputReader := preload("res://client/input_reader.gd")
 const Client := preload("res://client/client.gd")
+const GameRenderer := preload("res://client/game_renderer.gd")
+const GameRendererScene := preload("res://client/game_renderer.tscn")
+const GameView := preload("res://client/game_view.gd")
 const TouchControlsScene := preload("res://client/ui/touch_controls.tscn")
 const Protocol := preload("res://net/protocol.gd")
 
@@ -92,6 +95,24 @@ func test_the_touch_back_button_presses_the_second_input_action() -> void:
 	await _press(_touch(back_center))
 	await _press(_touch(back_center, false))
 	assert_array(pressed).is_equal([Protocol.InputAction.USE_ITEM_2])
+
+
+func test_touch_slot_button_inside_game_renderer_reaches_input_reader() -> void:
+	var reader := _reader()
+	var renderer: GameRenderer = GameRendererScene.instantiate()
+	_screen.add_child(renderer)
+	var view := GameView.new()
+	view.in_lobby = true
+	view.prompts.action_prompt = GameView.ActionPrompt.BUTTONS
+	renderer.render(view)
+	await await_idle_frame()
+	var button_center := (renderer.get_node("%LobbyUI/%TouchControls/%Slot1Button") as Control) \
+			.get_global_rect().get_center()
+	var pressed: Array[int] = []
+	reader.input_action_pressed.connect(func(index: int) -> void: pressed.append(index))
+	await _press(_touch(button_center))
+	await _press(_touch(button_center, false))
+	assert_array(pressed).is_equal([Protocol.InputAction.USE_ITEM_1])
 
 
 func test_every_input_action_has_a_held_bit_and_a_counter_on_the_wire() -> void:
