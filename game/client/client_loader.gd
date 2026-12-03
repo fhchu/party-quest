@@ -24,7 +24,8 @@ const TEXTURE_DIR := "res://client/assets/textures/"
 ## The level select's cursor, pointing right.
 const CURSOR_FILE := "ui_cursor.png"
 
-static var player_hurtbox: Shape2D = BALANCE.player_hurtbox
+## Radius of a player's round body, in px.
+static var player_radius: float = BALANCE.player_radius
 static var player_max_health: int = BALANCE.player_max_health
 ## How long a slain unit fades out visually, in ticks.
 static var slain_fade_ticks := GameTime.ticks(BALANCE.slain_fade_sec)
@@ -83,7 +84,7 @@ static func _make_unit_appearances() -> Array[UnitAppearance]:
 	var out: Array[UnitAppearance] = []
 	for unit_type: UnitType in UNITS.types:
 		var appearance := UnitAppearance.new()
-		appearance.hurtbox = unit_type.hurtbox_or_default()
+		appearance.radius = unit_type.hurtbox_radius
 		appearance.color = unit_type.appearance.color
 		appearance.label = unit_type.label
 		appearance.ready_label = unit_type.ready_label
@@ -157,8 +158,8 @@ class ShieldLook:
 
 ## What the client needs to draw one unit type.
 class UnitAppearance:
-	## Centered on the unit and turned with its facing, in px.
-	var hurtbox: Shape2D
+	## Radius of its round body, in px.
+	var radius: float
 	var color: Color
 	## Empty for none.
 	var label: String

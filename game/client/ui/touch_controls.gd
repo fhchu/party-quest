@@ -23,11 +23,13 @@ const SLOT_2_OFFSET := Vector2(-35.0, 35.0)
 ## From the left edge, and from what it sits on (see [method set_back_floor]),
 ## to the Back button's nearest corner, in px. PLACEHOLDER (design): untuned.
 const BACK_MARGIN := Vector2(4.0, 4.0)
+## The input action the Back button presses over the level select.
+const BACK_ACTION := &"use_item_2"
 
 @onready var _joystick: VirtualJoystick = %Joystick
 @onready var _slot_1_button: ItemButton = %Slot1Button
 @onready var _slot_2_button: ItemButton = %Slot2Button
-@onready var _back_button: TouchScreenButton = %BackButton
+@onready var _back_button: Button = %BackButton
 ## How far down the Back button may reach, in px; the screen's bottom until
 ## [method set_back_floor] says otherwise.
 var _back_floor := INF
@@ -41,6 +43,8 @@ static func in_move_area(pos: Vector2, screen_size: Vector2) -> bool:
 
 func _ready() -> void:
 	_joystick.gui_input.connect(_only_start_in_move_area)
+	_back_button.button_down.connect(_press_back.bind(true))
+	_back_button.button_up.connect(_press_back.bind(false))
 	resized.connect(_place_buttons)
 	_place_buttons()
 
@@ -81,7 +85,9 @@ func _place_buttons() -> void:
 	var slot_1_center := size * SLOT_1_CENTER_RATIO
 	_slot_1_button.position = slot_1_center - _slot_1_button.size / 2.0
 	_slot_2_button.position = slot_1_center + SLOT_2_OFFSET - _slot_2_button.size / 2.0
-	# Its shape is centered on its position.
-	var back_size := (_back_button.shape as RectangleShape2D).size
-	_back_button.position = Vector2(BACK_MARGIN.x + back_size.x / 2.0,
-			minf(_back_floor, size.y) - BACK_MARGIN.y - back_size.y / 2.0)
+	_back_button.position = Vector2(
+			BACK_MARGIN.x, minf(_back_floor, size.y) - BACK_MARGIN.y - _back_button.size.y)
+
+
+func _press_back(down: bool) -> void:
+	ItemButton.press_action(get_viewport(), BACK_ACTION, down)

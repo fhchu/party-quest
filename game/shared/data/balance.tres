@@ -2,15 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bqxu28h84gr1q" path="res://shared/data/balance.gd" id="1_q3ade"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
-radius = 8.0
-
 [resource]
 script = ExtResource("1_q3ade")
 arena_size = Vector2(320, 176)
 tile_size = 8.0
 wall_thickness = 16.0
-player_hurtbox = SubResource("CircleShape2D_player")
+player_radius = 8.0
 player_max_health = 12
 result_sec = 3.0
 slain_fade_sec = 0.2

@@ -22,6 +22,19 @@ static func icon_scale(image_size: Vector2) -> float:
 	return ICON_SIZE / maxf(image_size.x, image_size.y)
 
 
+## Presses or releases [param input_action] on [param viewport] as its key
+## does: its state, and an event for the readers of _unhandled_input.
+static func press_action(viewport: Viewport, input_action: StringName, down: bool) -> void:
+	if down:
+		Input.action_press(input_action)
+	else:
+		Input.action_release(input_action)
+	var event := InputEventAction.new()
+	event.action = input_action
+	event.pressed = down
+	viewport.push_input(event, true)
+
+
 func _ready() -> void:
 	_fit_circle()
 	button_down.connect(_press.bind(true))
@@ -50,14 +63,5 @@ func _fit_circle() -> void:
 			ceili(circle_radius))
 
 
-## Presses or releases [member action] as its key does: its state, and an
-## event for the readers of _unhandled_input.
 func _press(down: bool) -> void:
-	if down:
-		Input.action_press(action)
-	else:
-		Input.action_release(action)
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = down
-	get_viewport().push_input(event, true)
+	press_action(get_viewport(), action, down)

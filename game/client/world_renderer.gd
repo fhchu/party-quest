@@ -21,8 +21,8 @@ const DENSITY_WEIGHTS: Array[float] = [8.0, 4.0, 2.0, 1.0]
 ## set: its image is ignored, keeping the art out of the public repo.
 const FLAT_FLOOR_COLOR := Color("73c5a4")
 
-# Players and units are drawn as shapes the size of their hurtboxes. Player
-# colors are in palette.gd, unit colors on each unit type.
+# Players and units are drawn as circles of their radii. Player colors are in
+# palette.gd, unit colors on each unit type.
 ## The strip over the floor where a unit is about to charge.
 const CHARGE_CUE_COLOR := Color(1, 0.55, 0, 0.5)
 ## How long the strip stays at the charge's full length before the charge.
@@ -46,8 +46,6 @@ const DOOR_COLOR := Color(0.45, 0.3, 0.15)
 const MARKING_COLOR := Color.WHITE
 const FACING_WIDTH := 1.0
 const OUTLINE_WIDTH := 1.0
-## Straight edges around a round outline.
-const OUTLINE_SEGMENTS := 32
 const LABEL_COLOR := Color.WHITE
 const LABEL_FONT_SIZE := 9
 ## Centered on the unit; wide enough for the longest label.
@@ -55,7 +53,7 @@ const LABEL_WIDTH := 112.0
 ## From the top of the unit to the label's baseline.
 const LABEL_GAP := 2.0
 
-static var _player_hurtbox: Shape2D = ClientLoader.player_hurtbox
+static var _player_radius: float = ClientLoader.player_radius
 
 ## Under each shut door in town until everyone is ready.
 const WAITING_TEXT := "WAITING FOR READY"
@@ -90,8 +88,6 @@ static func charge_cue_length(d: WorldView.Unit) -> float:
 	return appearance.charge_length * minf(since_lock / grow_sec, 1.0)
 
 
-## Distance from [param shape]'s center to its edge in direction [param dir]:
-## a circle's radius, else its bounding box's edge.
 ## [param d]'s charge cue in arena px: a strip as wide as the unit, from
 ## its edge along its facing for [method charge_cue_length], cut off at the
 ## floor's edge. Empty when there's none to draw.
@@ -99,8 +95,8 @@ static func charge_cue_strip(d: WorldView.Unit) -> Array[PackedVector2Array]:
 	var length := charge_cue_length(d)
 	if length == 0.0:
 		return []
-	var bounds := ClientLoader.unit_appearances[d.unit_type].hurtbox.get_rect()
-	var strip := Rect2(bounds.end.x, bounds.position.y, length, bounds.size.y)
+	var radius := ClientLoader.unit_appearances[d.unit_type].radius
+	var strip := Rect2(radius, -radius, length, radius * 2.0)
 	var corners := PackedVector2Array([
 		strip.position, Vector2(strip.end.x, strip.position.y),
 		strip.end, Vector2(strip.position.x, strip.end.y),
@@ -116,10 +112,10 @@ static func charge_cue_strip(d: WorldView.Unit) -> Array[PackedVector2Array]:
 
 ## The corners of [param shield] raised by a player facing [param facing],
 ## around the player's center: its outer side lies along the tangent to
-## their hurtbox at the facing point.
+## their circle at the facing point.
 static func shield_corners(facing: Vector2, shield: ClientLoader.ShieldLook) -> PackedVector2Array:
-	var edge := _to_edge(_player_hurtbox, facing)
-	var box := Rect2(edge - shield.size.x, -shield.size.y / 2, shield.size.x, shield.size.y)
+	var box := Rect2(
+			_player_radius - shield.size.x, -shield.size.y / 2, shield.size.x, shield.size.y)
 	return Transform2D(facing.angle(), Vector2.ZERO) * PackedVector2Array([
 		box.position, Vector2(box.end.x, box.position.y),
 		box.end, Vector2(box.position.x, box.end.y),
@@ -154,15 +150,6 @@ static func tiles_by_density(tile_set: TileSet) -> Array[Array]:
 			out.append([])
 		out[level].append(coords)
 	return out
-
-
-static func _to_edge(shape: Shape2D, dir: Vector2) -> float:
-	if shape is CircleShape2D:
-		return (shape as CircleShape2D).radius
-	var half := shape.get_rect().size / 2
-	var x := half.x / absf(dir.x) if not is_zero_approx(dir.x) else INF
-	var y := half.y / absf(dir.y) if not is_zero_approx(dir.y) else INF
-	return minf(x, y)
 
 
 ## Opacity of [param u]: 1 while alive, fading linearly to 0 over
@@ -263,26 +250,25 @@ func _fill_floor() -> void:
 			_floor.set_cell(Vector2i(x, y), source, tile)
 
 
-## Its hurtbox's shape, turned with its facing; the label stays upright.
+## A circle of its radius, with its nose turned along its facing; the label
+## stays upright.
 func _draw_unit(d: WorldView.Unit) -> void:
 	var alpha := unit_alpha(d)
 	var flashing := (d.fade_ticks_left <= 0
 			and GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
 	var appearance := ClientLoader.unit_appearances[d.unit_type]
-	var hurtbox := appearance.hurtbox
-	# Unturned, so the label sits over it whatever its facing.
-	var bounds := hurtbox.get_rect()
+	var radius := appearance.radius
 	# Drawn around the unit's center, with +x along its facing.
 	draw_set_transform(d.pos, d.facing.angle())
 	var body_color := FLASH_COLOR if flashing else appearance.color
-	hurtbox.draw(get_canvas_item(), Color(body_color, body_color.a * alpha))
+	draw_circle(Vector2.ZERO, radius, Color(body_color, body_color.a * alpha))
 	if appearance.nose_size > 0:
-		_draw_nose(bounds.end.x, appearance.nose_size, alpha)
+		_draw_nose(radius, appearance.nose_size, alpha)
 	draw_set_transform(Vector2.ZERO)
 	var label := (appearance.ready_label if _is_ready and appearance.ready_label
 			else appearance.label)
 	if label:
-		_draw_label(Vector2(d.pos.x, d.pos.y + bounds.position.y - LABEL_GAP), label, alpha)
+		_draw_label(Vector2(d.pos.x, d.pos.y - radius - LABEL_GAP), label, alpha)
 
 
 ## Centered under [param rect], [constant LABEL_GAP] below it. Town's only
@@ -310,19 +296,19 @@ func _draw_player(p: WorldView.Player) -> void:
 		if active[i].swing:
 			_draw_swing(p.pos, p.facing, active[i].swing, p.slot_ticks[i])
 	var color := Palette.player_color(p.id)
-	# Unturned, like the player's hurtbox.
+	var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
 	draw_set_transform(p.pos)
-	_player_hurtbox.draw(
-			get_canvas_item(), color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color)
 	if p.id == _my_id:
-		_draw_outline(_player_hurtbox)
-	draw_line(Vector2.ZERO, p.facing * _to_edge(_player_hurtbox, p.facing),
-			MARKING_COLOR, FACING_WIDTH)
+		draw_circle(Vector2.ZERO, _player_radius, MARKING_COLOR)
+		draw_circle(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
+	else:
+		draw_circle(Vector2.ZERO, _player_radius, fill)
+	draw_line(Vector2.ZERO, p.facing * _player_radius, MARKING_COLOR, FACING_WIDTH)
 	for look: ClientLoader.ItemLook in active.values():
 		if look.shield:
 			draw_colored_polygon(shield_corners(p.facing, look.shield), SHIELD_COLOR)
 	if p.invulnerable:
-		_player_hurtbox.draw(get_canvas_item(), INVULNERABLE_COLOR)
+		draw_circle(Vector2.ZERO, _player_radius, INVULNERABLE_COLOR)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -335,16 +321,6 @@ func _active_looks(p: WorldView.Player) -> Dictionary[int, ClientLoader.ItemLook
 		if p.slot_ticks[i] > 0 and looks[i]:
 			out[i] = looks[i]
 	return out
-
-
-## Inset by half its width, so it's drawn inside [param shape]: a circle's
-## round edge, else its bounding box.
-func _draw_outline(shape: Shape2D) -> void:
-	if shape is CircleShape2D:
-		var radius := (shape as CircleShape2D).radius - OUTLINE_WIDTH / 2
-		draw_arc(Vector2.ZERO, radius, 0, TAU, OUTLINE_SEGMENTS, MARKING_COLOR, OUTLINE_WIDTH)
-		return
-	draw_rect(shape.get_rect().grow(-OUTLINE_WIDTH / 2), MARKING_COLOR, false, OUTLINE_WIDTH)
 
 
 ## An equilateral triangle on the front edge, [param front] px ahead of the
