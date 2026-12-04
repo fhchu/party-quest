@@ -1,8 +1,8 @@
 extends Node
-## Draws the whole screen from a GameView: the world, the level select over
-## it when it shows, and the lobby UI, the center notice and the debug overlay
-## over both on their own layer. The client and the UI gallery both draw
-## through it, so they show the same screen.
+## Draws the whole screen from a GameView: the world, and over it on a fixed
+## low-res UI buffer the level select (when open), lobby UI, center notice,
+## and debug overlay. The client and the UI gallery both draw through it, so
+## they show the same screen.
 
 ## A square of the level select was tapped; [param level] is its, from 0.
 signal level_tapped(level: int)
@@ -14,6 +14,7 @@ const CenterNotice := preload("res://client/ui/center_notice.gd")
 const LevelSelect := preload("res://client/ui/level_select.gd")
 
 @onready var _world: WorldRenderer = %World
+@onready var _ui_viewport: SubViewport = %UIViewport
 @onready var _level_select: LevelSelect = %LevelSelect
 @onready var _lobby_ui: LobbyUI = %LobbyUI
 @onready var _notice: CenterNotice = %Notice
@@ -22,6 +23,9 @@ const LevelSelect := preload("res://client/ui/level_select.gd")
 
 
 func _ready() -> void:
+	_ui_viewport.size = Vector2i(
+			ProjectSettings.get_setting("display/window/size/viewport_width"),
+			ProjectSettings.get_setting("display/window/size/viewport_height"))
 	_level_select.level_tapped.connect(level_tapped.emit)
 
 

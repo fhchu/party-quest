@@ -10,8 +10,8 @@ const Shots := preload("res://tools/ui_gallery/shots.gd")
 const GameRenderer := preload("res://client/game_renderer.gd")
 const GameRendererScene := preload("res://client/game_renderer.tscn")
 
-## Shots are drawn at the base resolution and nearest-scaled by this factor,
-## as the game's viewport stretch mode shows them.
+## Shots are drawn at the base resolution × this factor with the base
+## resolution as the 2D size override, matching canvas_items stretch mode.
 const SHOT_SCALE := 4
 ## Thumbnails on the contact sheet, as a multiple of the base resolution.
 const SHEET_SCALE := 3.0
@@ -69,14 +69,12 @@ func _run() -> void:
 	quit()
 
 
-## [param shot] drawn at [param base] and nearest-scaled by [constant
-## SHOT_SCALE]. Lifts its thumb before freeing it, so nothing it pressed
-## stays held.
+## [param shot] drawn at [param base] × [constant SHOT_SCALE]. Lifts its thumb
+## before freeing it, so nothing it pressed stays held.
 func _render_shot(shot: Shots.Shot, base: Vector2i) -> Image:
 	var vp := _show_shot(shot, base)
 	await _settle()
 	var image := vp.get_texture().get_image()
-	image.resize(base.x * SHOT_SCALE, base.y * SHOT_SCALE, Image.INTERPOLATE_NEAREST)
 	if not shot.thumb.is_empty():
 		var lift := InputEventScreenTouch.new()
 		lift.position = shot.thumb[-1]
@@ -85,11 +83,13 @@ func _render_shot(shot: Shots.Shot, base: Vector2i) -> Image:
 	return image
 
 
-## A viewport drawing [param shot] at [param base], as the game's viewport
-## stretch mode does.
+## A viewport drawing [param shot] at [param base] × [constant SHOT_SCALE],
+## matching the game's canvas_items stretch mode.
 func _show_shot(shot: Shots.Shot, base: Vector2i) -> SubViewport:
 	var vp := SubViewport.new()
-	vp.size = base
+	vp.size = base * SHOT_SCALE
+	vp.size_2d_override = base
+	vp.size_2d_override_stretch = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
 	var game_renderer: GameRenderer = GameRendererScene.instantiate()

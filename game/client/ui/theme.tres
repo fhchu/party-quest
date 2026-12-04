@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://dx3vft3nywvlx"]
 
-[ext_resource type="FontFile" path="res://client/assets/fonts/n0thumqn.ttf" id="1_font"]
+[ext_resource type="FontFile" uid="uid://c67urc2tvdsfm" path="res://client/assets/fonts/n0thumqn.ttf" id="1_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 2.0

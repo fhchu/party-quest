@@ -54,6 +54,8 @@ const LABEL_WIDTH := 112.0
 const LABEL_GAP := 2.0
 
 static var _player_radius: float = ClientLoader.player_radius
+static var _player_texture: Texture2D = ClientLoader.player_texture
+static var _circle_textures: Dictionary[float, ImageTexture] = {}
 
 ## Under each shut door in town until everyone is ready.
 const WAITING_TEXT := "WAITING FOR READY"
@@ -152,6 +154,24 @@ static func tiles_by_density(tile_set: TileSet) -> Array[Array]:
 	return out
 
 
+## A white pixel-art circle of [param radius] px, cached so a circle keeps
+## one pixel silhouette at every sub-pixel position.
+static func circle_texture(radius: float) -> ImageTexture:
+	if _circle_textures.has(radius):
+		return _circle_textures[radius]
+	var diameter := ceili(radius * 2.0)
+	var center := Vector2(diameter, diameter) / 2.0
+	var limit_sq := radius * radius
+	var image := Image.create_empty(diameter, diameter, false, Image.FORMAT_RGBA8)
+	for y in diameter:
+		for x in diameter:
+			if (Vector2(x + 0.5, y + 0.5) - center).length_squared() <= limit_sq:
+				image.set_pixel(x, y, Color.WHITE)
+	var texture := ImageTexture.create_from_image(image)
+	_circle_textures[radius] = texture
+	return texture
+
+
 ## Opacity of [param u]: 1 while alive, fading linearly to 0 over
 ## [member ClientLoader.slain_fade_ticks] once slain.
 static func unit_alpha(u: WorldView.Unit) -> float:
@@ -161,6 +181,7 @@ static func unit_alpha(u: WorldView.Unit) -> float:
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
 	var tile_set: TileSet = load("res://client/assets/textures/grass.tres")
 	if not tile_set:
 		push_error("No floor tiles; drawing the floor flat.")
@@ -227,7 +248,7 @@ func _draw() -> void:
 		_draw_player(own)
 	# On top, so a shot is seen up to the moment it hits.
 	for s in _view.projectiles:
-		draw_circle(s.pos, s.radius, PROJECTILE_COLOR)
+		_draw_circle_sprite(s.pos, s.radius, PROJECTILE_COLOR)
 
 
 ## Covers the whole viewport, walls included: they're drawn over it, so the
@@ -258,13 +279,13 @@ func _draw_unit(d: WorldView.Unit) -> void:
 			and GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
 	var appearance := ClientLoader.unit_appearances[d.unit_type]
 	var radius := appearance.radius
-	# Drawn around the unit's center, with +x along its facing.
-	draw_set_transform(d.pos, d.facing.angle())
 	var body_color := FLASH_COLOR if flashing else appearance.color
-	draw_circle(Vector2.ZERO, radius, Color(body_color, body_color.a * alpha))
+	_draw_circle_sprite(d.pos, radius, Color(body_color, body_color.a * alpha))
 	if appearance.nose_size > 0:
+		# Drawn around the unit's center, with +x along its facing.
+		draw_set_transform(d.pos, d.facing.angle())
 		_draw_nose(radius, appearance.nose_size, alpha)
-	draw_set_transform(Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
 	var label := (appearance.ready_label if _is_ready and appearance.ready_label
 			else appearance.label)
 	if label:
@@ -295,21 +316,34 @@ func _draw_player(p: WorldView.Player) -> void:
 	for i: int in active:
 		if active[i].swing:
 			_draw_swing(p.pos, p.facing, active[i].swing, p.slot_ticks[i])
-	var color := Palette.player_color(p.id)
-	var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
 	draw_set_transform(p.pos)
-	if p.id == _my_id:
-		draw_circle(Vector2.ZERO, _player_radius, MARKING_COLOR)
-		draw_circle(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
+	if _player_texture:
+		var sprite_size := _player_texture.get_size()
+		var sprite_pos := Vector2(-sprite_size.x / 2.0, _player_radius - sprite_size.y)
+		var tint := Color.WHITE.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else Color.WHITE
+		if p.invulnerable:
+			tint.a = INVULNERABLE_COLOR.a
+		draw_texture(_player_texture, sprite_pos, tint)
 	else:
-		draw_circle(Vector2.ZERO, _player_radius, fill)
-	draw_line(Vector2.ZERO, p.facing * _player_radius, MARKING_COLOR, FACING_WIDTH)
+		var color := Palette.player_color(p.id)
+		var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
+		if p.id == _my_id:
+			_draw_circle_sprite(Vector2.ZERO, _player_radius, MARKING_COLOR)
+			_draw_circle_sprite(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
+		else:
+			_draw_circle_sprite(Vector2.ZERO, _player_radius, fill)
+		draw_line(Vector2.ZERO, p.facing * _player_radius, MARKING_COLOR, FACING_WIDTH)
+		if p.invulnerable:
+			_draw_circle_sprite(Vector2.ZERO, _player_radius, INVULNERABLE_COLOR)
 	for look: ClientLoader.ItemLook in active.values():
 		if look.shield:
 			draw_colored_polygon(shield_corners(p.facing, look.shield), SHIELD_COLOR)
-	if p.invulnerable:
-		draw_circle(Vector2.ZERO, _player_radius, INVULNERABLE_COLOR)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_circle_sprite(center: Vector2, radius: float, color: Color) -> void:
+	var texture := circle_texture(radius)
+	draw_texture(texture, center - texture.get_size() / 2.0, color)
 
 
 ## How to draw what [param p] is using, by slot: each slot whose action is

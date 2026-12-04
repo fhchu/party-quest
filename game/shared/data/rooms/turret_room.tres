@@ -1,10 +1,10 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://bj0yjrmj1hwlx"]
 
-[ext_resource type="Script" path="res://shared/data/condition.gd" id="1_trcnd"]
-[ext_resource type="Resource" path="res://shared/data/units/unit_short_charger.tres" id="2_trshc"]
-[ext_resource type="Resource" path="res://shared/data/units/unit_cardinal_turret.tres" id="5_trctr"]
-[ext_resource type="Script" path="res://shared/data/room_unit.gd" id="3_trdum"]
-[ext_resource type="Script" path="res://shared/data/room.gd" id="4_trrom"]
+[ext_resource type="Script" uid="uid://uiq8e7kfble" path="res://shared/data/condition.gd" id="1_trcnd"]
+[ext_resource type="Resource" uid="uid://b3p1lkrwv757j" path="res://shared/data/units/unit_short_charger.tres" id="2_trshc"]
+[ext_resource type="Script" uid="uid://begay7oawl5j5" path="res://shared/data/room_unit.gd" id="3_trdum"]
+[ext_resource type="Script" uid="uid://nmwsipop4b8g" path="res://shared/data/room.gd" id="4_trrom"]
+[ext_resource type="Resource" uid="uid://h8r2kohvuxxs" path="res://shared/data/units/unit_cardinal_turret.tres" id="5_trctr"]
 
 [sub_resource type="Resource" id="Resource_trclr"]
 script = ExtResource("1_trcnd")
