@@ -10,7 +10,7 @@ import (
 )
 
 // originList is the -origin flag: the page origins allowed to open the game connection,
-// such as https://lelize.com. It may be given more than once.
+// such as https://game.felichu.dev. It may be given more than once.
 type originList []string
 
 func (o *originList) String() string { return strings.Join(*o, ",") }

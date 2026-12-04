@@ -1,7 +1,7 @@
 # Party Quest
 
 An in-progress co-op action game for up to four players in the browser. Try it in Chrome
-at [lelize.com](https://lelize.com) (placeholder domain).
+at [game.felichu.dev](https://game.felichu.dev).
 
 ## How it's built
 
