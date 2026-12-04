@@ -14,7 +14,7 @@ const CenterNotice := preload("res://client/ui/center_notice.gd")
 const LevelSelect := preload("res://client/ui/level_select.gd")
 
 ## Smallest upscale factor at which the LCD pixel-grid filter appears.
-const MIN_LCD_SCALE := 2.0
+const MIN_LCD_SCALE := 3.0
 
 ## Whether the LCD pixel-grid filter is enabled; still inactive below
 ## [constant MIN_LCD_SCALE].
