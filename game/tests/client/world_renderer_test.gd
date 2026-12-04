@@ -101,6 +101,26 @@ func test_a_live_unit_is_opaque_and_a_slain_unit_fades_linearly() -> void:
 	assert_float(WorldRenderer.unit_alpha(u)).is_equal_approx(0.5, 0.001)
 
 
+func test_circle_texture_is_cached_and_symmetric() -> void:
+	var tex := WorldRenderer.circle_texture(8.0)
+	assert_object(WorldRenderer.circle_texture(8.0)).is_same(tex)
+	assert_vector(tex.get_size()).is_equal(Vector2(16, 16))
+	var img := tex.get_image()
+	assert_float(img.get_pixel(8, 8).a).is_equal(1.0)
+	assert_float(img.get_pixel(0, 0).a).is_equal(0.0)
+	_assert_point_symmetric(img)
+
+
+func _assert_point_symmetric(img: Image) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in h:
+		for x in w:
+			assert_float(img.get_pixel(x, y).a).override_failure_message(
+					"pixel (%d, %d) differs from its opposite" % [x, y]) \
+					.is_equal(img.get_pixel(w - 1 - x, h - 1 - y).a)
+
+
 func _shield_look(thickness: float, length: float) -> ClientLoader.ShieldLook:
 	var shield := ItemShield.new()
 	shield.thickness_px = thickness

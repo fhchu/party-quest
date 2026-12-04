@@ -13,18 +13,33 @@ script = ExtResource("1_script")
 unique_name_in_owner = true
 script = ExtResource("2_world")
 
-[node name="LevelSelect" parent="." instance=ExtResource("5_level_select")]
-unique_name_in_owner = true
-
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="LobbyUI" parent="UI" instance=ExtResource("3_lobby_ui")]
+[node name="UIViewportContainer" type="SubViewportContainer" parent="UI"]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="UIViewport" type="SubViewport" parent="UI/UIViewportContainer"]
+unique_name_in_owner = true
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(320, 180)
+render_target_update_mode = 4
+
+[node name="LevelSelect" parent="UI/UIViewportContainer/UIViewport" instance=ExtResource("5_level_select")]
 unique_name_in_owner = true
 
-[node name="Notice" parent="UI" instance=ExtResource("4_notice")]
+[node name="LobbyUI" parent="UI/UIViewportContainer/UIViewport" instance=ExtResource("3_lobby_ui")]
 unique_name_in_owner = true
 
-[node name="DebugOverlay" type="Label" parent="UI"]
+[node name="Notice" parent="UI/UIViewportContainer/UIViewport" instance=ExtResource("4_notice")]
+unique_name_in_owner = true
+
+[node name="DebugOverlay" type="Label" parent="UI/UIViewportContainer/UIViewport"]
 unique_name_in_owner = true
 visible = false
 offset_left = 2.0
