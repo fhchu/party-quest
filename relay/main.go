@@ -35,7 +35,7 @@ func main() {
 	keyFile := flag.String("key", "", "TLS key file")
 	static := flag.String("static", "", "serve this directory on TCP: the compressed web export deploy/export-web.sh writes")
 	var origins originList
-	flag.Var(&origins, "origin", "a page origin allowed to open the game connection, such as https://lelize.com; repeatable (default: pages on this machine only)")
+	flag.Var(&origins, "origin", "a page origin allowed to open the game connection, such as https://game.felichu.dev; repeatable (default: pages on this machine only)")
 	flag.Parse()
 
 	c, err := loadCerts(*domain, *acmeCache, *certFile, *keyFile)
