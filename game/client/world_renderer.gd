@@ -262,8 +262,9 @@ func _draw_unit(d: WorldView.Unit) -> void:
 			or GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
 	var appearance := ClientLoader.unit_appearances[d.unit_type]
 	var radius := appearance.radius
-	var body_color := Palette.white if flashing else appearance.color
-	_draw_circle_sprite(d.pos, radius, body_color)
+	_draw_circle_sprite(d.pos, radius, appearance.color)
+	if flashing:
+		_draw_circle_sprite(d.pos, radius, Palette.invulnerable)
 	if appearance.nose_size > 0:
 		# Drawn around the unit's center, with +x along its facing.
 		draw_set_transform(d.pos, d.facing.angle())

@@ -8,12 +8,12 @@ resource_local_to_scene = true
 shader = ExtResource("2_brighten")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_circle"]
-bg_color = Color(0.0745098, 0.0745098, 0.0745098, 0.15)
+bg_color = Color(0.0745098, 0.0745098, 0.0745098, 0.05)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.0745098, 0.0745098, 0.0745098, 0.3)
+border_color = Color(0.0745098, 0.0745098, 0.0745098, 0.15)
 corner_detail = 16
 anti_aliasing = false
 
@@ -29,5 +29,5 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_circle")
 
 [node name="Icon" type="Sprite2D" parent="."]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.85)
+modulate = Color(1, 1, 1, 0.95)
 texture_filter = 1

@@ -21,14 +21,19 @@ func _draw_down_shadow() -> void:
 	var font := get_theme_font(&"font")
 	var font_size := get_theme_font_size(&"font_size")
 	var ascent := font.get_ascent(font_size)
-	if autowrap_mode != TextServer.AUTOWRAP_OFF or "\n" in text:
+	if autowrap_mode != TextServer.AUTOWRAP_OFF:
 		_down_shadow.draw_multiline_string(font, Vector2(0.0, ascent + 1.0), text,
 				horizontal_alignment, size.x, font_size, -1, Palette.black)
 		return
+	var line_height := font.get_height(font_size)
+	var line_step := line_height + get_theme_constant(&"line_spacing")
+	var lines := text.split("\n")
+	var total_height := line_height + line_step * (lines.size() - 1)
 	var y_off := 0.0
 	if vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
-		y_off = floorf((size.y - font.get_height(font_size)) / 2.0)
+		y_off = floorf((size.y - total_height) / 2.0)
 	elif vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
-		y_off = size.y - font.get_height(font_size)
-	_down_shadow.draw_string(font, Vector2(0.0, y_off + ascent + 1.0), text,
-			horizontal_alignment, size.x, font_size, Palette.black)
+		y_off = size.y - total_height
+	for i in lines.size():
+		_down_shadow.draw_string(font, Vector2(0.0, y_off + ascent + 1.0 + i * line_step),
+				lines[i], horizontal_alignment, size.x, font_size, Palette.black)

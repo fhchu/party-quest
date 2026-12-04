@@ -8,8 +8,6 @@ const Palette := preload("res://client/palette.gd")
 const GameView := preload("res://client/game_view.gd")
 
 const NAME_TEXT := "Player %d"
-## How faint a disconnected player's icon is, under its "D/C".
-const DISCONNECTED_ALPHA := 0.3
 
 static var _green_fill: StyleBoxTexture = _two_tone_fill(
 		Palette.hp_bar_green_top, Palette.hp_bar_green_bottom)
@@ -58,13 +56,11 @@ func show_card(id: int, card: GameView.Card) -> void:
 	if not shown:
 		return
 	var color := Palette.player_color(id)
-	if _icon.color != color:
-		_icon.color = color
+	var icon_color := color.darkened(Palette.DOWNED_DARKEN) if card.disconnected else color
+	if _icon.color != icon_color:
+		_icon.color = icon_color
 	if _bar_frame_style.border_color != color:
 		_bar_frame_style.border_color = color
-	var alpha := DISCONNECTED_ALPHA if card.disconnected else 1.0
-	if _icon.modulate.a != alpha:
-		_icon.modulate.a = alpha
 	if _disconnected.visible != card.disconnected:
 		_disconnected.visible = card.disconnected
 	var label := NAME_TEXT % id
