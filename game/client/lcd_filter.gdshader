@@ -24,10 +24,12 @@ uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_n
 uniform vec2 base_size = vec2(320.0, 180.0);
 uniform float bound_brightness : hint_range(0.0, 1.0) = 0.9;
 
+const float GRID_DIVISIONS = 3.0;
+
 void fragment() {
 	vec4 color = texture(screen_texture, SCREEN_UV);
-	if (int(mod(UV.x * base_size.x * 3.0, 3.0)) == 0
-			|| int(mod(UV.y * base_size.y * 3.0, 3.0)) == 0) {
+	if (int(mod(UV.x * base_size.x * GRID_DIVISIONS, GRID_DIVISIONS)) == 0
+			|| int(mod(UV.y * base_size.y * GRID_DIVISIONS, GRID_DIVISIONS)) == 0) {
 		color.rgb *= bound_brightness;
 	}
 	COLOR = color;
