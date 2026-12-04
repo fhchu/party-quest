@@ -34,6 +34,7 @@ const LABEL_GAP := 2.0
 
 static var _player_radius: float = ClientLoader.player_radius
 static var _player_texture: Texture2D = ClientLoader.player_texture
+static var _player_flash_texture: ImageTexture = _white_silhouette(_player_texture)
 static var _circle_textures: Dictionary[float, ImageTexture] = {}
 
 ## Under each shut door in town until everyone is ready.
@@ -151,6 +152,22 @@ static func circle_texture(radius: float) -> ImageTexture:
 	return texture
 
 
+static func _white_silhouette(source: Texture2D) -> ImageTexture:
+	if not source:
+		return null
+	var image := source.get_image()
+	if not image:
+		return null
+	image = image.duplicate()
+	image.convert(Image.FORMAT_RGBA8)
+	for y in image.get_height():
+		for x in image.get_width():
+			var a := image.get_pixel(x, y).a
+			if a > 0.0:
+				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	return ImageTexture.create_from_image(image)
+
+
 ## Whether [param u] is visible: always while alive, blinking on and off every
 ## [constant SLAIN_BLINK_SEC] once slain.
 static func unit_visible(u: WorldView.Unit) -> bool:
@@ -264,7 +281,7 @@ func _draw_unit(d: WorldView.Unit) -> void:
 	var radius := appearance.radius
 	_draw_circle_sprite(d.pos, radius, appearance.color)
 	if flashing:
-		_draw_circle_sprite(d.pos, radius, Palette.invulnerable)
+		_draw_circle_sprite(d.pos, radius, Palette.hit_flash)
 	if appearance.nose_size > 0:
 		# Drawn around the unit's center, with +x along its facing.
 		draw_set_transform(d.pos, d.facing.angle())
@@ -310,9 +327,9 @@ func _draw_player(p: WorldView.Player) -> void:
 		var sprite_pos := Vector2(-sprite_size.x / 2.0, _player_radius - sprite_size.y)
 		var tint := (Palette.white.darkened(Palette.DOWNED_DARKEN)
 				if p.is_downed() else Palette.white)
-		if p.invulnerable:
-			tint.a = Palette.invulnerable.a
 		draw_texture(_player_texture, sprite_pos, tint)
+		if p.invulnerable and _player_flash_texture:
+			draw_texture(_player_flash_texture, sprite_pos, Palette.hit_flash)
 	else:
 		var color := Palette.player_color(p.id)
 		var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
@@ -323,7 +340,7 @@ func _draw_player(p: WorldView.Player) -> void:
 			_draw_circle_sprite(Vector2.ZERO, _player_radius, fill)
 		draw_line(Vector2.ZERO, p.facing * _player_radius, Palette.white, FACING_WIDTH)
 		if p.invulnerable:
-			_draw_circle_sprite(Vector2.ZERO, _player_radius, Palette.invulnerable)
+			_draw_circle_sprite(Vector2.ZERO, _player_radius, Palette.hit_flash)
 	for look: ClientLoader.ItemLook in active.values():
 		if look.shield:
 			draw_colored_polygon(shield_corners(p.facing, look.shield), Palette.shield)

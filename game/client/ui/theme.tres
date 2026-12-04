@@ -1,15 +1,17 @@
 [gd_resource type="Theme" format=3 uid="uid://dx3vft3nywvlx"]
 
 [ext_resource type="FontFile" uid="uid://c67urc2tvdsfm" path="res://client/assets/fonts/n0thumqn.ttf" id="1_font"]
-[ext_resource type="FontFile" uid="uid://c7xdl0icey13o" path="res://client/assets/fonts/tiny5_mono.ttf" id="2_small_font"]
+[ext_resource type="FontFile" uid="uid://damtu2aas44ol" path="res://client/assets/fonts/tiny5.ttf" id="2_small_font"]
+[ext_resource type="FontFile" uid="uid://c7xdl0icey13o" path="res://client/assets/fonts/tiny5_mono.ttf" id="3_mono_font"]
 
-[sub_resource type="FontVariation" id="FontVariation_small"]
-base_font = ExtResource("2_small_font")
+[sub_resource type="FontVariation" id="FontVariation_mono"]
+base_font = ExtResource("3_mono_font")
 variation_opentype = {
 2003072104: 143.82
 }
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key"]
+content_margin_left = 1.0
 bg_color = Color(1, 1, 1, 1)
 expand_margin_top = -1.0
 expand_margin_bottom = -1.0
@@ -29,10 +31,7 @@ corner_radius_bottom_left = 2
 bg_color = Color(0.152941, 0.152941, 0.152941, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back"]
-content_margin_left = 3.0
 content_margin_top = 2.0
-content_margin_right = 3.0
-content_margin_bottom = 1.0
 bg_color = Color(1, 1, 1, 1)
 
 [resource]
@@ -42,8 +41,8 @@ BackButton/base_type = &"Button"
 BackButton/colors/font_color = Color(0.0745098, 0.0745098, 0.0745098, 1)
 BackButton/colors/font_hover_color = Color(0.0745098, 0.0745098, 0.0745098, 1)
 BackButton/colors/font_pressed_color = Color(0.0745098, 0.0745098, 0.0745098, 1)
-BackButton/font_sizes/font_size = 8
-BackButton/fonts/font = SubResource("FontVariation_small")
+BackButton/font_sizes/font_size = 9
+BackButton/fonts/font = ExtResource("1_font")
 BackButton/styles/hover = SubResource("StyleBoxFlat_back")
 BackButton/styles/normal = SubResource("StyleBoxFlat_back")
 BackButton/styles/pressed = SubResource("StyleBoxFlat_back")
@@ -54,11 +53,11 @@ KeyCapLabel/colors/font_shadow_color = Color(0, 0, 0, 0)
 KeyCapLabel/constants/shadow_offset_x = 0
 KeyCapLabel/constants/shadow_offset_y = 0
 KeyCapLabel/font_sizes/font_size = 8
-KeyCapLabel/fonts/font = SubResource("FontVariation_small")
+KeyCapLabel/fonts/font = SubResource("FontVariation_mono")
 KeyCapLabel/styles/normal = SubResource("StyleBoxFlat_key")
 KeyCaption/base_type = &"Label"
 KeyCaption/font_sizes/font_size = 8
-KeyCaption/fonts/font = SubResource("FontVariation_small")
+KeyCaption/fonts/font = ExtResource("2_small_font")
 Label/colors/font_color = Color(1, 1, 1, 1)
 Label/colors/font_shadow_color = Color(0.0745098, 0.0745098, 0.0745098, 1)
 Label/constants/line_spacing = 0
@@ -69,4 +68,4 @@ PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
 ProgressBar/styles/background = SubResource("StyleBoxFlat_bar_bg")
 SmallText/base_type = &"Label"
 SmallText/font_sizes/font_size = 8
-SmallText/fonts/font = SubResource("FontVariation_small")
+SmallText/fonts/font = ExtResource("2_small_font")

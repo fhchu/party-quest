@@ -247,7 +247,10 @@ action = &"use_item_2"
 [node name="BackButton" type="Button" parent="." unique_id=1160159104]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(40, 16)
 layout_mode = 0
+offset_right = 40.0
+offset_bottom = 16.0
 focus_mode = 0
 theme_type_variation = &"BackButton"
 text = "Back"

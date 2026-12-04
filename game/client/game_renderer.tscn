@@ -8,6 +8,9 @@
 [ext_resource type="Theme" path="res://client/ui/theme.tres" id="6_theme"]
 [ext_resource type="Script" path="res://client/ui/shadow_label.gd" id="7_shadow"]
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_premult"]
+blend_mode = 4
+
 [node name="GameRenderer" type="Node"]
 script = ExtResource("1_script")
 
@@ -18,6 +21,7 @@ script = ExtResource("2_world")
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="UIViewportContainer" type="SubViewportContainer" parent="UI"]
+material = SubResource("CanvasItemMaterial_premult")
 texture_filter = 1
 anchors_preset = 15
 anchor_right = 1.0

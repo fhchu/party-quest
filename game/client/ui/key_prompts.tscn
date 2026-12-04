@@ -33,7 +33,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(7, 9)
 layout_mode = 2
 theme_type_variation = &"KeyCapLabel"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="Bottom" type="HBoxContainer" parent="Move/Keys"]
@@ -47,7 +47,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(7, 9)
 layout_mode = 2
 theme_type_variation = &"KeyCapLabel"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="DownLabel" type="Label" parent="Move/Keys/Bottom"]
@@ -55,7 +55,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(7, 9)
 layout_mode = 2
 theme_type_variation = &"KeyCapLabel"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="RightLabel" type="Label" parent="Move/Keys/Bottom"]
@@ -63,7 +63,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(7, 9)
 layout_mode = 2
 theme_type_variation = &"KeyCapLabel"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="MoveCaption" type="Label" parent="Move"]
@@ -86,7 +86,7 @@ custom_minimum_size = Vector2(7, 9)
 layout_mode = 2
 size_flags_vertical = 8
 theme_type_variation = &"KeyCapLabel"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="Slot1Caption" type="Label" parent="Slot1"]
@@ -109,7 +109,7 @@ custom_minimum_size = Vector2(7, 9)
 layout_mode = 2
 size_flags_vertical = 8
 theme_type_variation = &"KeyCapLabel"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="Slot2Caption" type="Label" parent="Slot2"]
