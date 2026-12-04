@@ -1,11 +1,10 @@
 extends HBoxContainer
-## The movement keys, shaped as on a keyboard, and each item slot's key under
-## its item's name. Keys are read from the input map so rebinding a key
-## changes them too. Each group shows and hides on its own (see GameView),
-## and keeps its room while hidden, so no key ever moves.
+## The movement keys, shaped as on a keyboard, and each occupied item slot's
+## key beside its caption. Keys are read from the input map so rebinding a key
+## changes them too. Each group shows only when active (see GameView), and
+## empty slots are hidden.
 
 const GameView := preload("res://client/game_view.gd")
-const ClientLoader := preload("res://client/client_loader.gd")
 
 ## In the order of the key caps: up on top; left, down, right below.
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_left", &"move_down", &"move_right"]
@@ -33,35 +32,15 @@ func _ready() -> void:
 		_move_keys[i].text = key_name(MOVE_ACTIONS[i])
 	(%UseItem1KeyLabel as Label).text = key_name(&"use_item_1")
 	(%UseItem2KeyLabel as Label).text = key_name(&"use_item_2")
-	_fit_slots_to_captions()
-
-
-## Each slot's keys are as wide as the widest item name or level select
-## caption, so what a slot says never moves them or the keys beside them.
-func _fit_slots_to_captions() -> void:
-	var font := _slot_1_caption.get_theme_font(&"font")
-	var font_size := _slot_1_caption.get_theme_font_size(&"font_size")
-	var captions: Array[String] = [GameView.SELECT_TEXT, GameView.BACK_TEXT]
-	for look in ClientLoader.item_looks:
-		captions.append(look.display_name)
-	var widest := 0.0
-	for caption in captions:
-		widest = maxf(widest, font.get_string_size(
-				caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-	for slot_keys: Control in [_slot_1, _slot_2]:
-		slot_keys.custom_minimum_size.x = ceilf(widest)
 
 
 ## [param slot_1] and [param slot_2] are what the slots hold, null for
-## nothing; an empty slot's key shows with no caption.
+## nothing; an empty slot is hidden.
 func show_prompts(show_move_keys: bool, show_action_keys: bool,
 		slot_1: GameView.ItemSlot, slot_2: GameView.ItemSlot) -> void:
-	# Groups turn transparent rather than hide, so they keep their room and
-	# the keys beside them don't move.
-	_move.modulate.a = 1.0 if show_move_keys else 0.0
-	for slot_keys: Control in [_slot_1, _slot_2]:
-		slot_keys.modulate.a = 1.0 if show_action_keys else 0.0
+	_move.visible = show_move_keys
+	_slot_1.visible = show_action_keys and slot_1 != null
+	_slot_2.visible = show_action_keys and slot_2 != null
 	_slot_1_caption.text = slot_1.display_name if slot_1 else ""
 	_slot_2_caption.text = slot_2.display_name if slot_2 else ""
-	# Hidden whole when nothing in it shows, so an empty row uses no room.
-	visible = show_move_keys or show_action_keys
+	visible = _move.visible or _slot_1.visible or _slot_2.visible

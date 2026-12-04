@@ -4,27 +4,27 @@
 [ext_resource type="PackedScene" path="res://client/ui/item_button.tscn" id="2_item_button"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_base"]
-bg_color = Color(1, 1, 1, 0.12)
+bg_color = Color(0.0745098, 0.0745098, 0.0745098, 0.05)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.0745098, 0.0745098, 0.0745098, 0.15)
 corner_radius_top_left = 24
 corner_radius_top_right = 24
 corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
 corner_detail = 16
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tip"]
-bg_color = Color(1, 1, 1, 0.35)
+bg_color = Color(1, 1, 1, 0.90)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 corner_detail = 16
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back"]
-bg_color = Color(1, 1, 1, 0.2)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+anti_aliasing = false
 
 [node name="TouchControls" type="Control" unique_id=945282302]
 layout_mode = 3
@@ -247,13 +247,10 @@ action = &"use_item_2"
 [node name="BackButton" type="Button" parent="." unique_id=1160159104]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(32, 16)
+custom_minimum_size = Vector2(40, 16)
 layout_mode = 0
-offset_right = 32.0
+offset_right = 40.0
 offset_bottom = 16.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBoxFlat_back")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_back")
-theme_override_styles/hover = SubResource("StyleBoxFlat_back")
+theme_type_variation = &"BackButton"
 text = "Back"

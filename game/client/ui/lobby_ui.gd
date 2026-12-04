@@ -1,7 +1,7 @@
 extends Control
 ## In-game UI while in the lobby: the party bar along the bottom, the key
-## prompts above it, your gold top left, and top right the run timer with
-## your fps and ping under it. Each keeps its place whether shown or not.
+## prompts above its right end, your gold top left, the run timer top middle,
+## and your fps and ping top right. Each keeps its place whether shown or not.
 ## Drawn from a GameView only.
 
 const GameView := preload("res://client/game_view.gd")
@@ -63,6 +63,6 @@ func show_state(view: GameView) -> void:
 		_cards[i].show_card(id, view.card(id))
 
 
-## Touch Back sits in the bottom-left corner, just above the party bar.
+## Touch Back sits in the bottom-right corner, just above the party bar.
 func _place_back_button_over_party_bar() -> void:
 	_touch_controls.set_back_floor((%PartyBar as Control).get_global_rect().position.y)

@@ -5,4 +5,4 @@ extends Resource
 ## The side of the triangle on its front edge that shows its facing, in
 ## px; 0 for none.
 @export var nose_size := 4.0
-@export var color := Color(0.8, 0.65, 0.4)
+@export var color := Color("#e69c69")

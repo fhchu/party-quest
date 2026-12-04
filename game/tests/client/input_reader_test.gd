@@ -74,7 +74,7 @@ func test_the_touch_slot_1_button_presses_the_first_input_action() -> void:
 	var reader := _reader()
 	var controls: Control = TouchControlsScene.instantiate()
 	_screen.add_child(controls)
-	controls.show_buttons(true, null, null, false)
+	controls.show_buttons(true, GameView.ItemSlot.new(), null, false)
 	var button_center: Vector2 = (controls.get_node("%Slot1Button") as Control) \
 			.get_global_rect().get_center()
 	var pressed: Array[int] = []
@@ -104,6 +104,7 @@ func test_touch_slot_button_inside_game_renderer_reaches_input_reader() -> void:
 	var view := GameView.new()
 	view.in_lobby = true
 	view.prompts.action_prompt = GameView.ActionPrompt.BUTTONS
+	view.item_slots = [GameView.ItemSlot.new()]
 	renderer.render(view)
 	await await_idle_frame()
 	var button_center := (renderer.get_node("%LobbyUI/%TouchControls/%Slot1Button") as Control) \

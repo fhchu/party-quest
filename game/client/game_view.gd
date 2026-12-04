@@ -17,9 +17,9 @@ const CONNECTING_TEXT := "Connecting..."
 const RECONNECTING_TEXT := "Attempting to reconnect..."
 const WON_TEXT := "Victory"
 const LOST_TEXT := "Defeat"
-const READY_TEXT := "ready"
-const NOT_READY_TEXT := "not ready"
-const SPECTATING_TEXT := "spectating"
+const READY_TEXT := "Ready"
+const NOT_READY_TEXT := "Not ready"
+const SPECTATING_TEXT := "Spectating"
 # The action keys' captions while the level select shows.
 const SELECT_TEXT := "Select"
 const BACK_TEXT := "Back"
@@ -52,7 +52,7 @@ var prompts := Prompts.new()
 var gold_text := ""
 ## The run's time left; empty outside a run.
 var timer_text := ""
-## Frames drawn per second, under the timer.
+## Frames drawn per second, top right.
 var fps_text := ""
 ## Your ping, right of [member fps_text]; empty without a live connection.
 var ping_text := ""
@@ -113,7 +113,7 @@ class Card:
 	var status_text := ""
 	var health := 0
 	var max_health := 0
-	## Its bar is green.
-	var ready := false
-	## Its icon is dimmed under "d/c".
+	## Its bar is green (ready in town, or active during a run).
+	var bar_green := false
+	## Its icon is dimmed under "D/C".
 	var disconnected := false

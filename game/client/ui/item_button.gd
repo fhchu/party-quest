@@ -1,19 +1,20 @@
 extends "res://client/ui/round_button.gd"
 ## A touch button for one item slot: it presses the slot's action as its key
 ## does, and draws the slot's item's icon, lit while the action is held, by
-## this button or by its key. Sized to the circle that holds an
-## icon of [constant ICON_SIZE], whether or not one shows.
+## this button or by its key.
 
+## Radius of the touch circle, in px.
+const BUTTON_RADIUS := 16.0
 ## How big an icon draws, in px along its longer side, whatever its image's
-## size.
-## PLACEHOLDER (design): untuned.
-const ICON_SIZE := 32.0
+## size (1x for 16x16 icons).
+const ICON_SIZE := 16.0
 
 ## The input action it presses.
 @export var action: StringName
 
 @onready var _circle: Panel = %Circle
 @onready var _icon: Sprite2D = %Icon
+var _button_held := false
 
 
 ## How much to scale an icon image of [param image_size] so its longer side
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_fit_circle()
 	button_down.connect(_press.bind(true))
 	button_up.connect(_press.bind(false))
+	hidden.connect(_release_if_held)
 
 
 func _process(_delta: float) -> void:
@@ -58,15 +60,19 @@ func show_icon(icon: Texture2D) -> void:
 		_icon.scale = Vector2.ONE * icon_scale(icon.get_size())
 
 
-## The circle holds the whole icon, corners included, and is what you press.
 func _fit_circle() -> void:
-	var circle_radius := ICON_SIZE * sqrt(2.0) / 2.0
-	size = Vector2.ONE * circle_radius * 2.0
+	size = Vector2.ONE * BUTTON_RADIUS * 2.0
 	_circle.size = size
 	_icon.position = size / 2.0
 	(_circle.get_theme_stylebox(&"panel") as StyleBoxFlat).set_corner_radius_all(
-			ceili(circle_radius))
+			ceili(BUTTON_RADIUS))
 
 
 func _press(down: bool) -> void:
+	_button_held = down
 	press_action(get_viewport(), action, down)
+
+
+func _release_if_held() -> void:
+	if _button_held:
+		_press(false)

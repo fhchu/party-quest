@@ -91,7 +91,9 @@ static func build_view(
 		card.status_text = status_text(seat, in_lobby.phase)
 		card.health = health_of(seat, world)
 		card.max_health = ClientLoader.player_max_health
-		card.ready = seat.participation == LobbyState.Participation.READY
+		card.bar_green = (seat.participation == LobbyState.Participation.READY
+				if in_lobby.phase == LobbyState.Phase.TOWN
+				else seat.participation != LobbyState.Participation.SPECTATING)
 		card.disconnected = (seat.connection == LobbyState.Connection.DROPPED
 				or seat.id == my_seat and not connected)
 		out.cards.append(card)

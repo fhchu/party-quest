@@ -6,6 +6,11 @@
 [ext_resource type="PackedScene" path="res://client/ui/center_notice.tscn" id="4_notice"]
 [ext_resource type="PackedScene" path="res://client/ui/level_select.tscn" id="5_level_select"]
 [ext_resource type="Shader" path="res://client/lcd_filter.gdshader" id="6_lcd_shader"]
+[ext_resource type="Theme" path="res://client/ui/theme.tres" id="7_theme"]
+[ext_resource type="Script" path="res://client/ui/shadow_label.gd" id="8_shadow"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_premult"]
+blend_mode = 4
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lcd"]
 shader = ExtResource("6_lcd_shader")
@@ -20,6 +25,7 @@ script = ExtResource("2_world")
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="UIViewportContainer" type="SubViewportContainer" parent="UI"]
+material = SubResource("CanvasItemMaterial_premult")
 texture_filter = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,8 +53,10 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 visible = false
 offset_left = 2.0
-offset_top = 2.0
-theme_override_font_sizes/font_size = 9
+offset_top = 0.0
+theme = ExtResource("7_theme")
+theme_type_variation = &"SmallText"
+script = ExtResource("8_shadow")
 
 [node name="LCDFilter" type="ColorRect" parent="UI"]
 unique_name_in_owner = true

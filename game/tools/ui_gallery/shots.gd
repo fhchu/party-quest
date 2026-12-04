@@ -119,9 +119,9 @@ static func _town_shots() -> Array[Shot]:
 				_state(_lobby(TOWN, two), 1, swinging)),
 		_shot("town_all_ready", "Town, everyone ready: the north door is open, bars green",
 				_state(all_ready, 1, _town_view(THREE_SPOTS, true))),
-		_shot("reconnecting", "Your connection dropped: frozen, your card d/c", reconnecting),
+		_shot("reconnecting", "Your connection dropped: frozen, your card D/C", reconnecting),
 		_shot("town_touch",
-				"Played by touch, idle, slot 2 empty: both item buttons, no key prompts",
+				"Played by touch, idle, slot 2 empty: only slot 1 button, no key prompts",
 				by_touch),
 		thumb_held,
 		slot_1_held,
@@ -164,7 +164,7 @@ static func _level_select_shots() -> Array[Shot]:
 				"The level select over town, cursor on level 2: keys say Move, Select, Back",
 				_state(menu, 1, town)),
 		_shot("level_select_touch",
-				"The level select by touch: no joystick or item buttons, Back bottom left",
+				"The level select by touch: no joystick or item buttons, Back bottom right",
 				_state(menu, 1, town, false, true)),
 	]
 
