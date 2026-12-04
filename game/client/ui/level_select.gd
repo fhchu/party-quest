@@ -15,6 +15,8 @@ const SquareScene := preload("res://client/ui/level_square.tscn")
 const SQUARE_STYLES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const SQUARE_FONT_COLORS: Array[StringName] = [
 	&"font_color", &"font_hover_color", &"font_pressed_color"]
+## Top padding inside each square to vertically center digits over font descent.
+const SQUARE_TOP_MARGIN := 2.0
 
 @onready var _squares: HBoxContainer = %Squares
 
@@ -24,7 +26,7 @@ func _ready() -> void:
 	(%Background as ColorRect).color = Palette.wall
 	var square_style := StyleBoxFlat.new()
 	square_style.bg_color = Palette.flat_floor
-	square_style.content_margin_top = 2.0
+	square_style.content_margin_top = SQUARE_TOP_MARGIN
 	for level in ClientLoader.level_count:
 		var square: Control = SquareScene.instantiate()
 		_squares.add_child(square)

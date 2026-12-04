@@ -52,7 +52,7 @@ var prompts := Prompts.new()
 var gold_text := ""
 ## The run's time left; empty outside a run.
 var timer_text := ""
-## Frames drawn per second, under the timer.
+## Frames drawn per second, top right.
 var fps_text := ""
 ## Your ping, right of [member fps_text]; empty without a live connection.
 var ping_text := ""

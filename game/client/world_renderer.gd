@@ -174,7 +174,7 @@ static func unit_visible(u: WorldView.Unit) -> bool:
 	if u.fade_ticks_left <= 0:
 		return true
 	var elapsed := GameTime.seconds(ClientLoader.slain_fade_ticks - u.fade_ticks_left)
-	return int(floorf(maxf(elapsed, 0.0) / SLAIN_BLINK_SEC)) % 2 == 0
+	return floori(maxf(elapsed, 0.0) / SLAIN_BLINK_SEC) % 2 == 0
 
 
 func _ready() -> void:

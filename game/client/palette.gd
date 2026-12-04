@@ -3,15 +3,14 @@ extends RefCounted
 
 const PALETTE: ColorPalette = preload("res://client/endesga64.tres")
 
-## How much darker a downed player is drawn, 0 to 1.
+## How much darker a downed player or disconnected player card icon is drawn,
+## 0 to 1.
 const DOWNED_DARKEN := 0.5
 const CHARGE_CUE_ALPHA := 0.5
 const HIT_FLASH_ALPHA := 0.7
-const PANEL_BG_ALPHA := 0.8
 
 static var white: Color = PALETTE.colors[8]
 static var black: Color = PALETTE.colors[1]
-static var panel_bg: Color = Color(black, PANEL_BG_ALPHA)
 
 ## One per seat, red, blue, yellow, green: player IDs are seat numbers,
 ## from 1.
