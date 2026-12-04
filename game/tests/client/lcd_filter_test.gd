@@ -1,18 +1,20 @@
 extends GdUnitTestSuite
 ## The LCD pixel-grid filter activates only when enabled and the viewport
-## upscales by at least 2x on both axes.
+## upscales by at least GameRenderer.MIN_LCD_SCALE on both axes.
 
 const GameRenderer := preload("res://client/game_renderer.gd")
 const GameRendererScene := preload("res://client/game_renderer.tscn")
 
 
-func test_lcd_filter_turns_on_only_at_2x_or_higher_scale() -> void:
+func test_lcd_filter_turns_on_only_at_or_above_min_scale() -> void:
+	var min_scale := int(GameRenderer.MIN_LCD_SCALE)
+	var below := min_scale - 1
 	var cases: Array[Array] = [
-		["1x", Vector2i(1, 1), false],
-		["2x wide, 1x tall", Vector2i(2, 1), false],
-		["1x wide, 2x tall", Vector2i(1, 2), false],
-		["2x", Vector2i(2, 2), true],
-		["3x", Vector2i(3, 3), true],
+		["below on both axes", Vector2i(below, below), false],
+		["at min wide, below tall", Vector2i(min_scale, below), false],
+		["below wide, at min tall", Vector2i(below, min_scale), false],
+		["at min on both axes", Vector2i(min_scale, min_scale), true],
+		["above min on both axes", Vector2i(min_scale + 1, min_scale + 1), true],
 	]
 	for entry in cases:
 		var label: String = entry[0]
@@ -27,18 +29,21 @@ func test_lcd_filter_turns_on_only_at_2x_or_higher_scale() -> void:
 
 func test_lcd_filter_reacts_to_viewport_resize() -> void:
 	var base := _base_size()
-	var vp := _viewport_at_scale(Vector2i(1, 1))
+	var min_scale := int(GameRenderer.MIN_LCD_SCALE)
+	var below := min_scale - 1
+	var vp := _viewport_at_scale(Vector2i(below, below))
 	var renderer: GameRenderer = GameRendererScene.instantiate()
 	vp.add_child(renderer)
 	assert_bool(renderer.is_lcd_filter_active()).is_false()
-	vp.size = base * 2
+	vp.size = base * min_scale
 	assert_bool(renderer.is_lcd_filter_active()).is_true()
-	vp.size = base
+	vp.size = base * below
 	assert_bool(renderer.is_lcd_filter_active()).is_false()
 
 
 func test_lcd_filter_toggle_controls_filter_at_upscaled_viewport() -> void:
-	var vp := _viewport_at_scale(Vector2i(2, 2))
+	var min_scale := int(GameRenderer.MIN_LCD_SCALE)
+	var vp := _viewport_at_scale(Vector2i(min_scale, min_scale))
 	var renderer: GameRenderer = GameRendererScene.instantiate()
 	vp.add_child(renderer)
 	assert_bool(renderer.is_lcd_filter_active()).is_true()
