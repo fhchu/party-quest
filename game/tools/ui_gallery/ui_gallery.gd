@@ -12,7 +12,7 @@ const GameRendererScene := preload("res://client/game_renderer.tscn")
 
 ## Shots are drawn at the base resolution × this factor with the base
 ## resolution as the 2D size override, matching canvas_items stretch mode.
-const SHOT_SCALE := 4
+const SHOT_SCALE := 3
 ## Thumbnails on the contact sheet, as a multiple of the base resolution.
 const SHEET_SCALE := 3.0
 const SHEET_COLUMNS := 2

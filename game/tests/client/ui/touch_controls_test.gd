@@ -143,14 +143,17 @@ func test_a_touch_in_the_slot_1_buttons_corner_outside_its_circle_misses() -> vo
 	assert_bool(Input.is_action_pressed(&"use_item_1")).is_false()
 
 
-func test_the_item_buttons_circles_dont_overlap_and_keep_their_places() -> void:
+func test_the_item_buttons_circles_dont_overlap_and_hide_when_empty() -> void:
 	var slot_1 := _button_rect("%Slot1Button")
 	var slot_2 := _button_rect("%Slot2Button")
 	var radii := (slot_1.size.x + slot_2.size.x) / 2.0
 	assert_float(slot_1.get_center().distance_to(slot_2.get_center())).is_greater(radii)
+	_controls().show_buttons(true, GameView.ItemSlot.new(), null, false)
+	assert_bool((_controls().get_node("%Slot1Button") as Control).visible).is_true()
+	assert_bool((_controls().get_node("%Slot2Button") as Control).visible).is_false()
 	_controls().show_buttons(true, null, null, false)
-	assert_object(_button_rect("%Slot1Button")).is_equal(slot_1)
-	assert_object(_button_rect("%Slot2Button")).is_equal(slot_2)
+	assert_bool((_controls().get_node("%Slot1Button") as Control).visible).is_false()
+	assert_bool((_controls().get_node("%Slot2Button") as Control).visible).is_false()
 
 
 func test_level_select_swaps_item_buttons_and_joystick_for_back() -> void:
@@ -161,3 +164,12 @@ func test_level_select_swaps_item_buttons_and_joystick_for_back() -> void:
 	assert_bool((_controls().get_node("%Slot2Button") as Control).visible).is_false()
 	assert_bool((_controls().get_node("%BackButton") as Control).visible).is_true()
 	assert_bool(_joystick().visible).is_false()
+
+
+func test_hiding_back_button_while_held_releases_use_item_2() -> void:
+	_controls().show_buttons(true, GameView.ItemSlot.new(), GameView.ItemSlot.new(), true)
+	var back_center := _button_rect("%BackButton").get_center()
+	await _touch_at(back_center)
+	assert_bool(Input.is_action_pressed(&"use_item_2")).is_true()
+	_controls().show_buttons(true, GameView.ItemSlot.new(), GameView.ItemSlot.new(), false)
+	assert_bool(Input.is_action_pressed(&"use_item_2")).is_false()

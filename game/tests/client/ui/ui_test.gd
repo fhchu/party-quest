@@ -126,15 +126,27 @@ func test_the_bar_shows_health_and_a_late_joiners_is_full() -> void:
 	assert_int(ClientState.health_of(late, view)).is_equal(BALANCE.player_max_health)
 
 
-func test_only_a_ready_seats_bar_is_green() -> void:
-	var lobby := _lobby(LobbyState.Phase.TOWN, [
+func test_ready_in_town_and_active_in_run_bars_are_green() -> void:
+	var town := _lobby(LobbyState.Phase.TOWN, [
 		_seat(1, LobbyState.Participation.READY),
 		_seat(2, LobbyState.Participation.NOT_READY),
 		_seat(3, LobbyState.Participation.SPECTATING),
 	])
-	var lobby_ui := _lobby_ui(_state(lobby, 1, true))
-	assert_array(_read_cards(lobby_ui, ^"%Bar", &"theme_type_variation", 3)).is_equal(
-			[PlayerCard.READY_BAR, &"", &""])
+	var town_ui := _lobby_ui(_state(town, 1, true))
+	assert_array([
+		(_card(town_ui, 1) as PlayerCard).is_bar_green(),
+		(_card(town_ui, 2) as PlayerCard).is_bar_green(),
+		(_card(town_ui, 3) as PlayerCard).is_bar_green(),
+	]).is_equal([true, false, false])
+	var run := _lobby(LobbyState.Phase.RUN, [
+		_seat(1, LobbyState.Participation.NOT_READY),
+		_seat(2, LobbyState.Participation.SPECTATING),
+	])
+	var run_ui := _lobby_ui(_state(run, 1, true))
+	assert_array([
+		(_card(run_ui, 1) as PlayerCard).is_bar_green(),
+		(_card(run_ui, 2) as PlayerCard).is_bar_green(),
+	]).is_equal([true, false])
 
 
 ## A view of town showing [param show_move_keys] and [param action_prompt].
@@ -142,14 +154,12 @@ func _prompting(show_move_keys: bool, action_prompt: GameView.ActionPrompt) -> G
 	var view := _state(_lobby(LobbyState.Phase.TOWN, [_seat(1)]))
 	view.prompts.show_move_keys = show_move_keys
 	view.prompts.action_prompt = action_prompt
+	view.item_slots = [_item("Sword"), _item("Shield")]
 	return view
 
 
-## Whether the keys at [param path] show: they turn transparent rather than
-## hide, so they keep their places.
 func _keys_shown(lobby_ui: LobbyUI, path: NodePath) -> bool:
-	var keys: Control = lobby_ui.get_node(path)
-	return keys.is_visible_in_tree() and not is_zero_approx(keys.modulate.a)
+	return (lobby_ui.get_node(path) as Control).is_visible_in_tree()
 
 
 func test_prompts_switch_between_keys_and_touch_buttons() -> void:
@@ -173,7 +183,7 @@ func _item(display_name: String) -> GameView.ItemSlot:
 	return slot
 
 
-func test_slot_buttons_show_each_slots_icon_and_clear_when_empty() -> void:
+func test_slot_buttons_show_each_slots_icon_and_hide_when_empty() -> void:
 	var view := _prompting(false, GameView.ActionPrompt.BUTTONS)
 	var first := _item("Blade")
 	var second := _item("Buckler")
@@ -189,10 +199,8 @@ func test_slot_buttons_show_each_slots_icon_and_clear_when_empty() -> void:
 	assert_object((slot_2.get_node("%Icon") as Sprite2D).texture).is_same(first.icon)
 	view.item_slots = [null, null]
 	lobby_ui.show_state(view)
-	assert_bool(slot_1.visible).is_true()
-	assert_bool(slot_2.visible).is_true()
-	assert_object((slot_1.get_node("%Icon") as Sprite2D).texture).is_null()
-	assert_object((slot_2.get_node("%Icon") as Sprite2D).texture).is_null()
+	assert_bool(slot_1.visible).is_false()
+	assert_bool(slot_2.visible).is_false()
 
 
 func test_key_prompts_follow_the_input_map() -> void:

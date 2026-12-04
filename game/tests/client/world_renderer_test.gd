@@ -92,13 +92,17 @@ func test_a_shield_turns_with_its_holders_facing() -> void:
 	])
 
 
-func test_a_live_unit_is_opaque_and_a_slain_unit_fades_linearly() -> void:
+func test_a_live_unit_is_visible_and_a_slain_unit_blinks() -> void:
 	var u := WorldView.Unit.new()
-	assert_float(WorldRenderer.unit_alpha(u)).is_equal(1.0)
+	assert_bool(WorldRenderer.unit_visible(u)).is_true()
 	u.fade_ticks_left = ClientLoader.slain_fade_ticks
-	assert_float(WorldRenderer.unit_alpha(u)).is_equal_approx(1.0, 0.001)
-	u.fade_ticks_left = ClientLoader.slain_fade_ticks / 2.0
-	assert_float(WorldRenderer.unit_alpha(u)).is_equal_approx(0.5, 0.001)
+	assert_bool(WorldRenderer.unit_visible(u)).is_true()
+	u.fade_ticks_left = ClientLoader.slain_fade_ticks - GameTime.ticks(
+			WorldRenderer.SLAIN_BLINK_SEC)
+	assert_bool(WorldRenderer.unit_visible(u)).is_false()
+	u.fade_ticks_left = ClientLoader.slain_fade_ticks - GameTime.ticks(
+			WorldRenderer.SLAIN_BLINK_SEC * 2.0)
+	assert_bool(WorldRenderer.unit_visible(u)).is_true()
 
 
 func test_circle_texture_is_cached_and_symmetric() -> void:

@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://client/ui/lobby_ui.tscn" id="3_lobby_ui"]
 [ext_resource type="PackedScene" path="res://client/ui/center_notice.tscn" id="4_notice"]
 [ext_resource type="PackedScene" path="res://client/ui/level_select.tscn" id="5_level_select"]
+[ext_resource type="Theme" path="res://client/ui/theme.tres" id="6_theme"]
+[ext_resource type="Script" path="res://client/ui/shadow_label.gd" id="7_shadow"]
 
 [node name="GameRenderer" type="Node"]
 script = ExtResource("1_script")
@@ -43,5 +45,7 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 visible = false
 offset_left = 2.0
-offset_top = 2.0
-theme_override_font_sizes/font_size = 9
+offset_top = 0.0
+theme = ExtResource("6_theme")
+theme_type_variation = &"SmallText"
+script = ExtResource("7_shadow")

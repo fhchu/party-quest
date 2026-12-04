@@ -8,7 +8,7 @@ extends Control
 signal level_tapped(level: int)
 
 const ClientLoader := preload("res://client/client_loader.gd")
-const WorldRenderer := preload("res://client/world_renderer.gd")
+const Palette := preload("res://client/palette.gd")
 const SquareScene := preload("res://client/ui/level_square.tscn")
 
 ## The button states a square looks the same in.
@@ -21,9 +21,10 @@ const SQUARE_FONT_COLORS: Array[StringName] = [
 
 func _ready() -> void:
 	# The town's colors: walls behind, grass squares numbered in wall green.
-	(%Background as ColorRect).color = WorldRenderer.WALL_COLOR
+	(%Background as ColorRect).color = Palette.wall
 	var square_style := StyleBoxFlat.new()
-	square_style.bg_color = WorldRenderer.FLAT_FLOOR_COLOR
+	square_style.bg_color = Palette.flat_floor
+	square_style.content_margin_top = 2.0
 	for level in ClientLoader.level_count:
 		var square: Control = SquareScene.instantiate()
 		_squares.add_child(square)
@@ -32,7 +33,7 @@ func _ready() -> void:
 		for style in SQUARE_STYLES:
 			button.add_theme_stylebox_override(style, square_style)
 		for font_color in SQUARE_FONT_COLORS:
-			button.add_theme_color_override(font_color, WorldRenderer.WALL_COLOR)
+			button.add_theme_color_override(font_color, Palette.wall)
 		# Levels are numbered from 1 for players.
 		button.text = str(level + 1)
 		button.pressed.connect(level_tapped.emit.bind(level))

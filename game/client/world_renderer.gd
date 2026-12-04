@@ -17,36 +17,15 @@ const DENSITY_LEVEL_DATA := "density_level"
 ## first: one per level in client/assets/textures/grass.tres, which must have a
 ## tile at each.
 const DENSITY_WEIGHTS: Array[float] = [8.0, 4.0, 2.0, 1.0]
-## The whole floor when there's no tile set. Fresh clones can't load the tile
-## set: its image is ignored, keeping the art out of the public repo.
-const FLAT_FLOOR_COLOR := Color("73c5a4")
-
-# Players and units are drawn as circles of their radii. Player colors are in
-# palette.gd, unit colors on each unit type.
-## The strip over the floor where a unit is about to charge.
-const CHARGE_CUE_COLOR := Color(1, 0.55, 0, 0.5)
 ## How long the strip stays at the charge's full length before the charge.
 ## It grows to that length over the rest of the aim lock.
 const CHARGE_CUE_HOLD_SEC := 0.1
-## A struck unit's flash.
-const FLASH_COLOR := Color.WHITE
-## Laid over the whole of an invulnerable player, outline and facing line
-## included, for as long as they can't be hurt.
-const INVULNERABLE_COLOR := Color(1, 1, 1, 0.5)
 ## How long a struck unit shows white.
 const UNIT_FLASH_SEC := 0.15
-const SWING_COLOR := Color.WHITE
-const SHIELD_COLOR := Color(1, 0.55, 0)
-const PROJECTILE_COLOR := Color(1, 0.1, 0.1)
-## One flat color, so the wall's pieces read as one wall.
-const WALL_COLOR := Color(0.15, 0.3, 0.15)
-## A shut door, filling its gap in the wall.
-const DOOR_COLOR := Color(0.45, 0.3, 0.15)
-## Facing marks and your own player's outline.
-const MARKING_COLOR := Color.WHITE
+## Duration of each on/off blink phase for a slain unit (2 frames at 30 fps).
+const SLAIN_BLINK_SEC := 2.0 / 30.0
 const FACING_WIDTH := 1.0
 const OUTLINE_WIDTH := 1.0
-const LABEL_COLOR := Color.WHITE
 const LABEL_FONT_SIZE := 9
 ## Centered on the unit; wide enough for the longest label.
 const LABEL_WIDTH := 112.0
@@ -58,7 +37,7 @@ static var _player_texture: Texture2D = ClientLoader.player_texture
 static var _circle_textures: Dictionary[float, ImageTexture] = {}
 
 ## Under each shut door in town until everyone is ready.
-const WAITING_TEXT := "WAITING FOR READY"
+const WAITING_TEXT := "Waiting for ready"
 
 var _view: WorldView
 ## Drawn under everything else; null if [method _ready] finds no tile set.
@@ -172,12 +151,13 @@ static func circle_texture(radius: float) -> ImageTexture:
 	return texture
 
 
-## Opacity of [param u]: 1 while alive, fading linearly to 0 over
-## [member ClientLoader.slain_fade_ticks] once slain.
-static func unit_alpha(u: WorldView.Unit) -> float:
+## Whether [param u] is visible: always while alive, blinking on and off every
+## [constant SLAIN_BLINK_SEC] once slain.
+static func unit_visible(u: WorldView.Unit) -> bool:
 	if u.fade_ticks_left <= 0:
-		return 1.0
-	return clampf(u.fade_ticks_left / ClientLoader.slain_fade_ticks, 0.0, 1.0)
+		return true
+	var elapsed := GameTime.seconds(ClientLoader.slain_fade_ticks - u.fade_ticks_left)
+	return int(floorf(maxf(elapsed, 0.0) / SLAIN_BLINK_SEC)) % 2 == 0
 
 
 func _ready() -> void:
@@ -196,14 +176,17 @@ func _ready() -> void:
 	add_child(_floor)
 
 
-## Draws [param view] (null draws only the walls). [param my_id] is your
-## seat; [param waiting_for_ready] whether this is town and someone isn't
-## ready; [param is_ready] whether your own seat is ready; [param slot_looks]
-## what each seat holds in each slot (see [member GameView.slot_looks]).
+## Draws [param view] (null draws the empty arena floor without walls).
+## [param my_id] is your seat; [param waiting_for_ready] whether this is town
+## and someone isn't ready; [param is_ready] whether your own seat is ready;
+## [param slot_looks] what each seat holds in each slot (see
+## [member GameView.slot_looks]).
 func show_view(view: WorldView, my_id: int, waiting_for_ready: bool, is_ready: bool,
 		slot_looks: Dictionary[int, Array]) -> void:
 	_view = view
 	_slot_looks = slot_looks
+	if _floor:
+		_floor.visible = view != null
 	if view and _floor and view.graphics_seed != _floor_seed:
 		_floor_seed = view.graphics_seed
 		_fill_floor()
@@ -215,22 +198,21 @@ func show_view(view: WorldView, my_id: int, waiting_for_ready: bool, is_ready: b
 
 func _draw() -> void:
 	if not _view:
-		for wall in ClientLoader.walls(0):
-			draw_rect(wall, WALL_COLOR)
+		draw_rect(get_viewport_rect(), Palette.flat_floor)
 		return
 	if not _floor:
-		draw_rect(get_viewport_rect(), FLAT_FLOOR_COLOR)
+		draw_rect(get_viewport_rect(), Palette.flat_floor)
 	for wall in ClientLoader.walls(_view.door_bits):
-		draw_rect(wall, WALL_COLOR)
+		draw_rect(wall, Palette.wall)
 	if not _view.room_cleared:
 		for door in ClientLoader.doors(_view.door_bits):
-			draw_rect(door, DOOR_COLOR)
+			draw_rect(door, Palette.door)
 			if _waiting_for_ready:
 				_draw_label_below(door, WAITING_TEXT)
 	# Over the floor, under every body.
 	for d in _view.units:
 		_draw_charge_cue(d)
-	# Fading units first, then live units, so fading remains stay under live units.
+	# Slain units first, then live units, so slain remains stay under live units.
 	for d in _view.units:
 		if d.fade_ticks_left > 0:
 			_draw_unit(d)
@@ -248,7 +230,7 @@ func _draw() -> void:
 		_draw_player(own)
 	# On top, so a shot is seen up to the moment it hits.
 	for s in _view.projectiles:
-		_draw_circle_sprite(s.pos, s.radius, PROJECTILE_COLOR)
+		_draw_circle_sprite(s.pos, s.radius, Palette.projectile)
 
 
 ## Covers the whole viewport, walls included: they're drawn over it, so the
@@ -274,22 +256,23 @@ func _fill_floor() -> void:
 ## A circle of its radius, with its nose turned along its facing; the label
 ## stays upright.
 func _draw_unit(d: WorldView.Unit) -> void:
-	var alpha := unit_alpha(d)
-	var flashing := (d.fade_ticks_left <= 0
-			and GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
+	if not unit_visible(d):
+		return
+	var flashing := (d.fade_ticks_left > 0
+			or GameTime.seconds(d.ticks_since_struck) < UNIT_FLASH_SEC)
 	var appearance := ClientLoader.unit_appearances[d.unit_type]
 	var radius := appearance.radius
-	var body_color := FLASH_COLOR if flashing else appearance.color
-	_draw_circle_sprite(d.pos, radius, Color(body_color, body_color.a * alpha))
+	var body_color := Palette.white if flashing else appearance.color
+	_draw_circle_sprite(d.pos, radius, body_color)
 	if appearance.nose_size > 0:
 		# Drawn around the unit's center, with +x along its facing.
 		draw_set_transform(d.pos, d.facing.angle())
-		_draw_nose(radius, appearance.nose_size, alpha)
+		_draw_nose(radius, appearance.nose_size)
 		draw_set_transform(Vector2.ZERO)
 	var label := (appearance.ready_label if _is_ready and appearance.ready_label
 			else appearance.label)
 	if label:
-		_draw_label(Vector2(d.pos.x, d.pos.y - radius - LABEL_GAP), label, alpha)
+		_draw_label(Vector2(d.pos.x, d.pos.y - radius - LABEL_GAP), label)
 
 
 ## Centered under [param rect], [constant LABEL_GAP] below it. Town's only
@@ -299,16 +282,20 @@ func _draw_label_below(rect: Rect2, text: String) -> void:
 
 
 ## Centered on [param baseline_center].
-func _draw_label(baseline_center: Vector2, text: String, alpha := 1.0) -> void:
-	draw_string(LABEL_FONT, baseline_center - Vector2(LABEL_WIDTH / 2, 0), text,
-			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE,
-			Color(LABEL_COLOR, LABEL_COLOR.a * alpha))
+func _draw_label(baseline_center: Vector2, text: String) -> void:
+	var pos := baseline_center - Vector2(LABEL_WIDTH / 2, 0)
+	draw_string(LABEL_FONT, pos + Vector2.RIGHT, text,
+			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE, Palette.black)
+	draw_string(LABEL_FONT, pos + Vector2.DOWN, text,
+			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE, Palette.black)
+	draw_string(LABEL_FONT, pos, text,
+			HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, LABEL_FONT_SIZE, Palette.white)
 
 
 ## As wide as the unit, from its edge along its facing.
 func _draw_charge_cue(d: WorldView.Unit) -> void:
 	for piece in charge_cue_strip(d):
-		draw_colored_polygon(piece, CHARGE_CUE_COLOR)
+		draw_colored_polygon(piece, Palette.charge_cue)
 
 
 func _draw_player(p: WorldView.Player) -> void:
@@ -320,24 +307,25 @@ func _draw_player(p: WorldView.Player) -> void:
 	if _player_texture:
 		var sprite_size := _player_texture.get_size()
 		var sprite_pos := Vector2(-sprite_size.x / 2.0, _player_radius - sprite_size.y)
-		var tint := Color.WHITE.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else Color.WHITE
+		var tint := (Palette.white.darkened(Palette.DOWNED_DARKEN)
+				if p.is_downed() else Palette.white)
 		if p.invulnerable:
-			tint.a = INVULNERABLE_COLOR.a
+			tint.a = Palette.invulnerable.a
 		draw_texture(_player_texture, sprite_pos, tint)
 	else:
 		var color := Palette.player_color(p.id)
 		var fill := color.darkened(Palette.DOWNED_DARKEN) if p.is_downed() else color
 		if p.id == _my_id:
-			_draw_circle_sprite(Vector2.ZERO, _player_radius, MARKING_COLOR)
+			_draw_circle_sprite(Vector2.ZERO, _player_radius, Palette.white)
 			_draw_circle_sprite(Vector2.ZERO, _player_radius - OUTLINE_WIDTH, fill)
 		else:
 			_draw_circle_sprite(Vector2.ZERO, _player_radius, fill)
-		draw_line(Vector2.ZERO, p.facing * _player_radius, MARKING_COLOR, FACING_WIDTH)
+		draw_line(Vector2.ZERO, p.facing * _player_radius, Palette.white, FACING_WIDTH)
 		if p.invulnerable:
-			_draw_circle_sprite(Vector2.ZERO, _player_radius, INVULNERABLE_COLOR)
+			_draw_circle_sprite(Vector2.ZERO, _player_radius, Palette.invulnerable)
 	for look: ClientLoader.ItemLook in active.values():
 		if look.shield:
-			draw_colored_polygon(shield_corners(p.facing, look.shield), SHIELD_COLOR)
+			draw_colored_polygon(shield_corners(p.facing, look.shield), Palette.shield)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -359,13 +347,13 @@ func _active_looks(p: WorldView.Player) -> Dictionary[int, ClientLoader.ItemLook
 
 ## An equilateral triangle on the front edge, [param front] px ahead of the
 ## center, pointing along +x.
-func _draw_nose(front: float, size: float, alpha := 1.0) -> void:
+func _draw_nose(front: float, size: float) -> void:
 	var height := size * sqrt(3.0) / 2
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(front + height, 0),
 		Vector2(front, -size / 2),
 		Vector2(front, size / 2),
-	]), Color(MARKING_COLOR, MARKING_COLOR.a * alpha))
+	]), Palette.white)
 
 
 ## The slice of [param swing] active on its tick [param tick], from its
@@ -373,4 +361,4 @@ func _draw_nose(front: float, size: float, alpha := 1.0) -> void:
 func _draw_swing(pos: Vector2, facing: Vector2, swing: ClientLoader.SwingLook, tick: int) -> void:
 	var at := Transform2D(facing.angle() + swing.turn(tick), pos + facing * swing.offset)
 	for piece in swing.pieces:
-		draw_colored_polygon(at * piece, SWING_COLOR)
+		draw_colored_polygon(at * piece, Palette.white)
