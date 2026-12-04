@@ -29,5 +29,5 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_circle")
 
 [node name="Icon" type="Sprite2D" parent="."]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.95)
+modulate = Color(1, 1, 1, 0.90)
 texture_filter = 1
